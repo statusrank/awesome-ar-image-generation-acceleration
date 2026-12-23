@@ -10,7 +10,7 @@ This repository accompanies our survey of inference efficiency in autoregressive
 
 **To the best of our knowledge, this is the first systematic survey devoted to inference efficiency in AR image generation across token-wise, scale-wise and masked paradigms.**
 
-Existing surveys of visual AR models and tokenizers explain how images are represented and generated. Surveys of diffusion acceleration and speculative decoding examine how to reduce the cost of iterative denoising or sequential text generation. For AR image generation, the central question is how the choice of visual representation and prediction order affects which acceleration methods can be used together.
+Existing surveys of visual AR models and tokenizers explain how images are represented and generated. Surveys of diffusion acceleration and speculative decoding examine how to reduce the cost of iterative denoising or sequential decoding across modalities. For AR image generation, the central question is how the choice of visual representation and prediction order affects which acceleration methods can be used together.
 
 For example, predicting a group of masked tokens in parallel can reduce the number of sequential steps. As new tokens enter the context, however, cached features may need to be recomputed. We examine how such interactions affect the time needed to generate a complete image at comparable quality, including the cost of decoding visual tokens into pixels.
 
@@ -21,6 +21,7 @@ For example, predicting a group of masked tokens in parallel can reduce the numb
 | [Ma et al. · TPAMI 2025](https://doi.org/10.1109/TPAMI.2025.3569700) | Efficient diffusion models | The discussion spans diffusion training and deployment. Its inference analysis centers on the cost of iterative denoising. |
 | [Shen et al. · TMLR 2025](https://arxiv.org/abs/2502.06805) | Diffusion acceleration | Algorithmic and systems optimizations target diffusion workloads. AR decoding introduces dependencies between successive groups of visual tokens. |
 | [Xia et al. · Findings of ACL 2024](https://aclanthology.org/2024.findings-acl.456/) | Speculative decoding for language models | Drafting and verification accelerate text decoding. In images, the spatial arrangement of tokens also affects which candidates can be proposed together. |
+| [Zhang et al. · Preprint 2026](https://www.preprints.org/manuscript/202603.2344/v2) | Multimodal speculative decoding | The survey compares drafting and verification across modalities, including visual token generation. In AR image generation, the cost of verification also depends on which conditioning features can be reused. |
 | [Hu et al. · Findings of EMNLP 2025](https://aclanthology.org/2025.findings-emnlp.716/) | Generation and refinement across modalities | Speculative image decoding illustrates a broader pattern of generation and refinement. Other approaches to AR acceleration can change the generator itself. |
 | **This survey** | Efficient AR image generation | We compare decoding strategies and ways to reduce computation within each stage. We also examine how generator design changes both costs and the resulting trade-offs in image quality. |
 
@@ -457,7 +458,7 @@ Each method links to its primary section in the survey taxonomy.
 
 We searched for papers on autoregressive image generation using terms such as speculative decoding, KV caching and visual token compression, then followed citations to identify related work. We last updated the search on December 18, 2026.
 
-We include papers that describe how their methods reduce computation or memory use during AR image generation. For tokenizers and reconstruction methods, we require a direct link to inference cost. We include learned replacements for AR inference when the authors compare their generation costs against an AR baseline. We exclude papers concerned solely with training efficiency or reconstruction quality. The six related surveys are separate from the method counts.
+We include papers that describe how their methods reduce computation or memory use during AR image generation. For tokenizers and reconstruction methods, we require a direct link to inference cost. We include learned replacements for AR inference when the authors compare their generation costs against an AR baseline. We exclude papers concerned solely with training efficiency or reconstruction quality. The seven related surveys are excluded from the method counts.
 
 
 [↑ Back to taxonomy](#taxonomy-of-acceleration-methods)
