@@ -2,7 +2,7 @@
 
 **Survey paper: Coming soon...**
 
-**151 studies** · Literature through 18 December 2026 · [Compare methods](papers/README.md#compare-methods) · [Methods spanning sections](papers/README.md#methods-spanning-sections)
+**151 studies** · Literature through 18 December 2026 · [Scope and related surveys](papers/scope.md) · [Compare all methods](papers/methods.md) · [Methods spanning sections](papers/README.md#methods-spanning-sections)
 
 ## Contents
 

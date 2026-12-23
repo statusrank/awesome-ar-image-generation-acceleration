@@ -12,6 +12,8 @@
 
 ## Compare methods
 
+[Scope and related surveys](scope.md) · [Compare all methods](methods.md)
+
 Each section links to a comparison of the methods, their generation settings and the computation they change. Each paper has one primary section. The last column also counts secondary placements.
 
 | Survey section | Primary | All discussions |
