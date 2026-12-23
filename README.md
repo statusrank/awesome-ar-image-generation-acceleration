@@ -6,7 +6,9 @@
 
 ## Contents
 
-[Categories](#categories) · [Scope and selection](#scope-and-selection) · [Papers](#papers) · [By year](papers/by-year.md) · [By venue](papers/by-venue.md)
+[Sampling and decoding](#accelerating-sampling-and-decoding) · [Conditional computation](#reducing-conditional-computation) · [Generator design](#designing-efficient-autoregressive-generators)
+
+[Categories](#categories) · [Papers](#papers) · [Scope and selection](#scope-and-selection) · [By year](papers/by-year.md) · [By venue](papers/by-venue.md)
 
 ## Categories
 
@@ -18,25 +20,17 @@ Choose the part of generation you want to accelerate. Each comparison shows how 
 | [Reducing Conditional Computation](papers/conditional-computation/README.md) | Which features, layers and sampling updates are needed within a stage. | 42 |
 | [Designing Efficient Autoregressive Generators](papers/efficient-generators/README.md) | How the architecture or visual representation changes the work of generating an image. | 80 |
 
-[Image Generation Acceleration](papers/by-task/image/README.md) · [Video Generation Acceleration](papers/by-task/video/README.md)
+[Browse all image studies](papers/by-task/image/README.md)
 
-The 5 studies with video results also report image generation. They count once in the collection. Image and video measurements are kept separate.
-
-## Scope and selection
-
-The survey used targeted searches for autoregressive image generation paired with terms such as speculative decoding, feature caching and visual token compression. Citation tracing identified related studies. This collection includes cited papers that describe how a method reduces inference work or memory use for image generation. Training savings or reconstruction quality alone do not qualify.
-
-Methods are grouped by the main operation they change. For example, FastVAR primarily prunes tokens within a scale (§4.2). Its scale skipping also appears under generation scheduling (§3.2). Section counts overlap.
-
-Token-wise models predict successive tokens. Scale-wise models condition finer scales on coarser ones. Masked models fill unresolved positions in groups. The comparison pages identify additional structures and configurations that span more than one family.
-
-Fewer tokens or FLOPs alone cannot establish a latency gain. For timing comparisons, check the hardware, batch size and inclusion of image decoding.
+Each study has one primary section. The [cross-section comparison](papers/README.md#methods-spanning-sections) explains why some studies appear more than once. For example, LazyMAR reuses both token features and guidance differences. Adding the two latency savings overestimates their combined benefit.
 
 ## Papers
 
 ### Accelerating Sampling and Decoding
 
-[Mechanisms](papers/sampling-and-decoding/README.md)
+[![Draft construction, verification and scheduling for token-wise, scale-wise and masked generation.](assets/figures/Fig4.png)](assets/figures/Fig4.png)
+
+[Compare methods and settings](papers/sampling-and-decoding/README.md) · [Open full-size diagram](assets/figures/Fig4.png)
 
 <details>
 <summary>Show 34 papers</summary>
@@ -82,7 +76,9 @@ Fewer tokens or FLOPs alone cannot establish a latency gain. For timing comparis
 
 ### Reducing Conditional Computation
 
-[Mechanisms](papers/conditional-computation/README.md)
+[![Feature reuse, selective computation, sampling and quantization within one AR stage.](assets/figures/Fig5.png)](assets/figures/Fig5.png)
+
+[Compare methods and settings](papers/conditional-computation/README.md) · [Open full-size diagram](assets/figures/Fig5.png)
 
 <details>
 <summary>Show 42 papers</summary>
@@ -136,7 +132,9 @@ Fewer tokens or FLOPs alone cannot establish a latency gain. For timing comparis
 
 ### Designing Efficient Autoregressive Generators
 
-[Mechanisms](papers/efficient-generators/README.md)
+[![Efficient predictors, generation structures, visual codes and learned samplers.](assets/figures/Fig6.png)](assets/figures/Fig6.png)
+
+[Compare methods and settings](papers/efficient-generators/README.md) · [Open full-size diagram](assets/figures/Fig6.png)
 
 <details>
 <summary>Show 80 papers</summary>
@@ -226,13 +224,15 @@ Fewer tokens or FLOPs alone cannot establish a latency gain. For timing comparis
 
 [↑ Contents](#contents)
 
-### Video Generation Acceleration
+## Scope and selection
 
-[Mechanisms](papers/video-generation/README.md)
+The survey used targeted searches for autoregressive image generation paired with terms such as speculative decoding, feature caching and visual token compression. Citation tracing identified related studies. This collection includes cited papers that describe how a method reduces inference work or memory use for image generation. Training savings or reconstruction quality alone do not qualify.
 
-The video subset covers studies that also report image generation results.
+FastVAR illustrates how the grouping works. Its main entry covers token pruning within a scale (§4.2). A second entry describes scale skipping in its Infinity configuration (§3.2).
 
-[↑ Contents](#contents)
+Token-wise models predict successive tokens. Scale-wise models condition finer scales on coarser ones. Masked models fill unresolved positions in groups. The comparison pages identify additional structures and configurations that span more than one family.
+
+Fewer tokens or FLOPs alone cannot establish a latency gain. For timing comparisons, check the hardware, batch size and inclusion of image decoding.
 
 
 ## License

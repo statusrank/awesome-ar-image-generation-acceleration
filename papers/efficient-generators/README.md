@@ -6,7 +6,11 @@ Generator design changes inference computation and its distribution across gener
 
 **80 papers.**
 
+[![Efficient predictors, generation structures, visual codes and learned samplers.](../../assets/figures/Fig6.png)](../../assets/figures/Fig6.png)
+
 [5.1 Efficient AR Predictors](../efficient-generators/README.md#51-efficient-ar-predictors) · [5.2 Efficient Generation Structures and Conditioning](../efficient-generators/README.md#52-efficient-generation-structures-and-conditioning) · [5.3 Efficient Visual Representations and Reconstruction](../efficient-generators/README.md#53-efficient-visual-representations-and-reconstruction) · [5.4 Learned Sampling Acceleration](../efficient-generators/README.md#54-learned-sampling-acceleration)
+
+[Compare methods across sections](../README.md#methods-spanning-sections) · [Open full-size diagram](../../assets/figures/Fig6.png)
 
 The setup describes the configuration studied. “No retraining” can still involve calibration, additional models or runtime selection. For methods discussed in several sections, the first section link marks the primary mechanism.
 
@@ -41,7 +45,7 @@ The prediction order determines which tokens supply context and which features c
 
 | Paper | Method and generation | What changes | Setup |
 |---|---|---|---|
-| [ACDiT: Interpolating Autoregressive Conditional Modeling and Diffusion Transformer](https://arxiv.org/pdf/2412.07720) (TMLR, 2026). | **ACDiT**<br>Block-wise | Caches completed blocks under block-causal attention and samples within each block by diffusion. Image and video timings are reported separately. | Diffusion within each block |
+| [ACDiT: Interpolating Autoregressive Conditional Modeling and Diffusion Transformer](https://arxiv.org/pdf/2412.07720) (TMLR, 2026). | **ACDiT**<br>Block-wise | Caches completed blocks under block-causal attention and samples within each block by diffusion. | Diffusion within each block |
 | [Autoregression with Self-Token Prediction](https://raw.githubusercontent.com/mlresearch/v306/main/assets/chen26du/chen26du.pdf) (ICML, 2026). | **SAR**<br>Grouped token-wise | Self-token prediction generates flexible token groups per step. | Train self-token predictor |
 | [Autoregressive Image Generation with Randomized Parallel Decoding](https://proceedings.iclr.cc/paper_files/paper/2026/file/267852def1fd0db257622892c7e3be2a-Paper-Conference.pdf) (ICLR, 2026). | **ARPG**<br>Random-order grouped AR | Decouples position guidance and content prediction for grouped decoding. | Train with randomized causal masking |
 | [FlashAR: Efficient Post-Training Acceleration for Autoregressive Image Generation](https://arxiv.org/pdf/2605.09430) (arXiv preprint, 2026). | **FlashAR**<br>Grouped token-wise | Adapts a pretrained raster-order generator for parallel horizontal and vertical prediction using an intermediate vertical branch and learned fusion. | Adapt raster model in two training stages |

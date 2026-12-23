@@ -1,11 +1,11 @@
 # Image Generation Acceleration
 
-[Home](../../../README.md) · [By output](../README.md)
+[Home](../../../README.md) · [Compare methods](../../README.md#compare-methods)
 
 **151 papers.**
 
 - [**ACDiT: Interpolating Autoregressive Conditional Modeling and Diffusion Transformer**](https://arxiv.org/pdf/2412.07720) (TMLR, 2026).
-  Caches completed blocks under block-causal attention and samples within each block by diffusion. Image and video timings are reported separately.
+  Caches completed blocks under block-causal attention and samples within each block by diffusion.
 
 - [**Adaptive Visual Autoregressive Acceleration via Dual-Linkage Entropy Analysis**](https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26dq/zhang26dq.pdf) (ICML, 2026).
   Entropy-guided adaptive token reduction and cached residual reuse.

@@ -6,7 +6,11 @@ Methods reduce the work and resource demands within conditional prediction.
 
 **42 papers.**
 
+[![Feature reuse, selective computation, sampling and quantization within one AR stage.](../../assets/figures/Fig5.png)](../../assets/figures/Fig5.png)
+
 [4.1 Feature Reuse and KV-Cache Management](../conditional-computation/README.md#41-feature-reuse-and-kv-cache-management) · [4.2 Selective Attention and Network Computation](../conditional-computation/README.md#42-selective-attention-and-network-computation) · [4.3 Guidance and Conditional-Sampling Reduction](../conditional-computation/README.md#43-guidance-and-conditional-sampling-reduction) · [4.4 Numerical Precision and Quantization](../conditional-computation/README.md#44-numerical-precision-and-quantization)
+
+[Compare methods across sections](../README.md#methods-spanning-sections) · [Open full-size diagram](../../assets/figures/Fig5.png)
 
 The setup describes the configuration studied. “No retraining” can still involve calibration, additional models or runtime selection. For methods discussed in several sections, the first section link marks the primary mechanism.
 

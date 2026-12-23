@@ -6,7 +6,11 @@ Parallel and speculative decoding, followed by generation scheduling.
 
 **34 papers.**
 
+[![Draft construction, verification and scheduling for token-wise, scale-wise and masked generation.](../../assets/figures/Fig4.png)](../../assets/figures/Fig4.png)
+
 [3.1 Parallel and Speculative Decoding](../sampling-and-decoding/README.md#31-parallel-and-speculative-decoding) · [3.2 Generation Scheduling](../sampling-and-decoding/README.md#32-generation-scheduling)
+
+[Compare methods across sections](../README.md#methods-spanning-sections) · [Open full-size diagram](../../assets/figures/Fig4.png)
 
 The setup describes the configuration studied. “No retraining” can still involve calibration, additional models or runtime selection. For methods discussed in several sections, the first section link marks the primary mechanism.
 
