@@ -1,238 +1,455 @@
 # A Survey of Efficient Autoregressive Image Generation: Foundations, Methods, and Future Directions
 
-**Survey paper: Coming soon...**
+**151 papers** · Search updated December 18, 2026 · Survey paper coming soon
 
-**151 studies** · Literature through 18 December 2026 · [Scope and related surveys](papers/scope.md) · [Compare all methods](papers/methods.md) · [Methods spanning sections](papers/README.md#methods-spanning-sections)
+This repository accompanies our survey of efficient autoregressive (AR) image generation. We compare methods for accelerating existing generators with approaches that reduce inference costs through generator design.
 
-## Contents
+[Related Surveys](#scope-and-related-surveys) · [Combined Mechanisms](#methods-combining-multiple-mechanisms) · [Publication Index](#publication-index) · [Selection Criteria](#selection-criteria)
 
-[Sampling and decoding](#accelerating-sampling-and-decoding) · [Conditional computation](#reducing-conditional-computation) · [Generator design](#designing-efficient-autoregressive-generators)
+## Taxonomy of Acceleration Methods
 
-[Categories](#categories) · [Papers](#papers) · [Scope and selection](#scope-and-selection) · [By year](papers/by-year.md) · [By venue](papers/by-venue.md)
+We group papers by the main source of inference cost they target. Each paper counts once in its primary section. Cross-references identify papers whose main contribution falls under another section.
 
-## Categories
+| Survey section | Papers | Cross-references |
+|---|---:|---:|
+| **[Accelerating Sampling and Decoding](#accelerating-sampling-and-decoding)** | **33** | |
+| [3.1 Parallel and Speculative Decoding](#31-parallel-and-speculative-decoding) | 27 | 0 |
+| [3.2 Generation Scheduling](#32-generation-scheduling) | 6 | 1 |
+| **[Reducing Conditional Computation](#reducing-conditional-computation)** | **38** | |
+| [4.1 Feature Reuse and KV-Cache Management](#41-feature-reuse-and-kv-cache-management) | 13 | 1 |
+| [4.2 Selective Attention and Network Computation](#42-selective-attention-and-network-computation) | 14 | 2 |
+| [4.3 Guidance and Conditional-Sampling Reduction](#43-guidance-and-conditional-sampling-reduction) | 3 | 5 |
+| [4.4 Numerical Precision and Quantization](#44-numerical-precision-and-quantization) | 8 | 1 |
+| **[Designing Efficient Autoregressive Generators](#designing-efficient-autoregressive-generators)** | **80** | |
+| [5.1 Efficient AR Predictors](#51-efficient-ar-predictors) | 16 | 0 |
+| [5.2 Efficient Generation Structures and Conditioning](#52-efficient-generation-structures-and-conditioning) | 25 | 0 |
+| [5.3 Efficient Visual Representations and Reconstruction](#53-efficient-visual-representations-and-reconstruction) | 31 | 1 |
+| [5.4 Learned Sampling Acceleration](#54-learned-sampling-acceleration) | 8 | 0 |
 
-Choose the part of generation you want to accelerate. Each comparison shows how the method works and what its reported setup requires.
+## Scope and Related Surveys
 
-| Survey section | What changes | Studies |
-|---|---|---:|
-| [Accelerating Sampling and Decoding](papers/sampling-and-decoding/README.md) | Which tokens are predicted together and how drafts are verified. | 34 |
-| [Reducing Conditional Computation](papers/conditional-computation/README.md) | Which features, layers and sampling updates are needed within a stage. | 42 |
-| [Designing Efficient Autoregressive Generators](papers/efficient-generators/README.md) | How the architecture or visual representation changes the work of generating an image. | 80 |
+**To the best of our knowledge, this is the first systematic survey devoted specifically to inference efficiency in autoregressive (AR) image generation across different generation paradigms.**
 
-[Browse all image studies](papers/by-task/image/README.md)
+The order in which a generator predicts visual tokens determines how much computation it can reuse across predictions. We examine how these dependencies affect the choice of acceleration method and when the resulting savings reduce end-to-end latency at comparable image quality.
 
-Each study has one primary section. The [cross-section comparison](papers/README.md#methods-spanning-sections) explains why some studies appear more than once. For example, LazyMAR reuses both token features and guidance differences. Adding the two latency savings overestimates their combined benefit.
+| Survey | Central research question | Coverage of AR image generation acceleration |
+| --- | --- | --- |
+| [Xiong et al. · TMLR 2025](https://arxiv.org/abs/2411.05902) | How do autoregressive models generate visual content? | Efficiency is one aspect of visual AR modeling. The review organizes models by how they represent and predict visual content, so acceleration strategies across model families receive less systematic attention. |
+| [Shi et al. · Preprint 2026](https://github.com/Shi-qingyu/Awesome-Visual-Tokenizer) | How can images and videos be represented as tokens? | Visual tokenization defines what an AR generator learns to predict. The review focuses on how tokenizers encode and reconstruct visual content. Accelerating the downstream AR generator is a separate research question. |
+| [Ma et al. · TPAMI 2025](https://doi.org/10.1109/TPAMI.2025.3569700) | How can diffusion models be made more efficient throughout their life cycle? | The review covers the design, training and deployment of diffusion models. Its analysis of iterative denoising does not address how to accelerate successive AR predictions. |
+| [Shen et al. · TMLR 2025](https://arxiv.org/abs/2502.06805) | How can algorithms and systems accelerate diffusion models? | The review examines how to execute diffusion workloads efficiently. The dependencies between successive groups of visual tokens in AR generation fall outside that framework. |
+| [Xia et al. · Findings of ACL 2024](https://aclanthology.org/2024.findings-acl.456/) | How can speculative decoding accelerate language models? | The review examines one family of decoding methods for text generation. Its scope leaves open how visual representations and image generation schedules affect acceleration. |
+| [Hu et al. · Findings of EMNLP 2025](https://aclanthology.org/2025.findings-emnlp.716/) | How do generation and refinement work across modalities? | The review includes speculative image generation as an instance of a broader strategy. Its organizing question concerns how to refine proposals across tasks, leaving other sources of AR inference cost outside the main comparison. |
+| **This survey** | How can we accelerate AR image generation at comparable image quality? | Inference efficiency is the central question across token-wise, scale-wise and masked generation. We bring faster decoding and reduced conditional computation in existing models together with efficient generator design. We assess when each approach improves end-to-end efficiency and at what cost to image quality. |
 
-## Papers
+## Methods Combining Multiple Mechanisms
 
-### Accelerating Sampling and Decoding
+FastVAR illustrates how the categories overlap. We classify it under selective computation (§4.2) because it prunes tokens within a scale. Its Infinity variant also skips entire scales, linking it to generation scheduling (§3.2).
+
+| Method | Primary operation | Additional operation | Comparison caveat |
+|---|---|---|---|
+| ADSA | [Update selected KV entries (§4.1)](#41-feature-reuse-and-kv-cache-management) | [Restrict attention to selected entries (§4.2)](#42-selective-attention-and-network-computation) | Measure cache storage and attention work separately. |
+| DetailFlow | [Predict details in parallel (§5.2)](#52-efficient-generation-structures-and-conditioning) | [Order semantic codes from coarse to fine (§5.3)](#53-efficient-visual-representations-and-reconstruction) | Parallel groups depend on the structure of the learned codes. |
+| FastVAR | [Prune tokens within a scale (§4.2)](#42-selective-attention-and-network-computation) | [Skip late scales in Infinity (§3.2)](#32-generation-scheduling) | Scale skipping is specific to the reported Infinity configuration. |
+| GtR | [Schedule spatial groups (§3.2)](#32-generation-scheduling) | [Allocate inner sampling updates (§4.3)](#43-guidance-and-conditional-sampling-reduction) | A fixed number of outer stages can entail different sampling costs. |
+| HACK++ | [Budget cached keys and values by head (§4.1)](#41-feature-reuse-and-kv-cache-management) | [Limit current-scale attention (§4.2)](#42-selective-attention-and-network-computation) | Cache size alone does not determine attention cost. |
+| LazyMAR | [Reuse stable token features (§4.1)](#41-feature-reuse-and-kv-cache-management) | [Reuse guidance differences (§4.3)](#43-guidance-and-conditional-sampling-reduction) | The latency savings from the two caches overlap. |
+| LiteVAR | [Restrict attention windows (§4.2)](#42-selective-attention-and-network-computation) | [Share attention across guidance branches (§4.3)](#43-guidance-and-conditional-sampling-reduction)<br>[Use mixed precision (§4.4)](#44-numerical-precision-and-quantization) | Combined speedups depend on the precision supported by the hardware. |
+| MergeVQ | [Merge redundant visual codes (§5.3)](#53-efficient-visual-representations-and-reconstruction) | [Remove duplicate KV entries in MergeAR (§4.1)](#41-feature-reuse-and-kv-cache-management) | The cache must retain positional information for merged tokens. |
+| SkipVAR | [Skip selected scales (§3.2)](#32-generation-scheduling) | [Omit selected guidance evaluations (§4.3)](#43-guidance-and-conditional-sampling-reduction) | The amount of work skipped depends on the sample. |
+| Switti | [Condition on the preceding scale (§5.2)](#52-efficient-generation-structures-and-conditioning) | [Omit guidance in late refinement (§4.3)](#43-guidance-and-conditional-sampling-reduction) | The guidance change applies to selected scales. |
+
+[↑ Back to taxonomy](#taxonomy-of-acceleration-methods)
+
+## Interpreting the Results
+
+The generation paradigm determines which predictions can run in parallel. Token-wise models predict one token at a time, scale-wise models condition finer scales on coarser ones, and masked models iteratively unmask groups of tokens.
+
+A reduction in FLOPs or token count need not translate into lower latency. Methods that require no retraining may still rely on calibration or an auxiliary model. **Reported scope** describes the original experiment. **Consideration** marks a limitation we infer from the mechanism.
+
+## Accelerating Sampling and Decoding
 
 [![Draft construction, verification and scheduling for token-wise, scale-wise and masked generation.](assets/figures/Fig4.png)](assets/figures/Fig4.png)
 
-[Compare methods and settings](papers/sampling-and-decoding/README.md) · [Open full-size diagram](assets/figures/Fig4.png)
+[3.1 Parallel and Speculative Decoding](#31-parallel-and-speculative-decoding) · [3.2 Generation Scheduling](#32-generation-scheduling)
+
+### 3.1 Parallel and Speculative Decoding
+
+Speculative decoding trades the cost of drafting and verifying candidates against the number of tokens accepted per pass. Relaxing the acceptance rule can change the output distribution.
 
 <details>
-<summary>Show 34 papers</summary>
+<summary><strong>27 papers</strong> · §3.1</summary>
 
-- [**Annealed Relaxation of Speculative Decoding for Faster Autoregressive Image Generation**](https://arxiv.org/pdf/2601.09212) (AAAI, 2026).
-- [**CIAR: Interval-based Collaborative Decoding for Image Generation Acceleration**](https://arxiv.org/pdf/2603.25463v1) (ICLR, 2026).
-- [**Continuous Speculative Decoding for Autoregressive Image Generation**](https://arxiv.org/pdf/2411.11925) (ECCV, 2026).
-- [**CSD: Content-aware Speculative Decoding for Efficient Image Generation**](https://raw.githubusercontent.com/mlresearch/v306/main/assets/wang26gi/wang26gi.pdf) (ICML, 2026).
-- [**Generation then Reconstruction: Accelerating Masked Autoregressive Models via Two-Stage Sampling**](https://proceedings.iclr.cc/paper_files/paper/2026/file/d9251dc20346dffe9b6db86dcc6f8cc9-Paper-Conference.pdf) (ICLR, 2026).
-- [**LISA: Locality-Informed Speculative Decoding for Accelerating Autoregressive Image Generation**](https://media.eventhosts.cc/Conferences/ECCV2026/pdfs/1222.pdf) (ECCV, 2026).
-- [**MoSs: Mixture of Scales for Efficient High-Resolution Autoregressive Image Generation**](https://ojs.aaai.org/index.php/AAAI/article/download/37611/41573) (AAAI, 2026).
-- [**Multi-Scale Local Speculative Decoding for Image Generation**](https://openaccess.thecvf.com/content/CVPR2026/papers/Peruzzo_Multi-Scale_Local_Speculative_Decoding_for_Image_Generation_CVPR_2026_paper.pdf) (CVPR, 2026).
-- [**Parallel Jacobi Decoding for Fast Autoregressive Image Generation**](https://openaccess.thecvf.com/content/CVPR2026/papers/Liao_Parallel_Jacobi_Decoding_for_Fast_Autoregressive_Image_Generation_CVPR_2026_paper.pdf) (CVPR, 2026).
-- [**PathRelax: Parallel-Path Relaxed Speculative Jacobi Decoding for Accelerating Auto-Regressive Text-to-Image Generation**](https://arxiv.org/pdf/2606.10492) (arXiv preprint, 2026).
-- [**SJD++: Improved Speculative Jacobi Decoding for Training-free Acceleration of Discrete Auto-regressive Text-to-Image Generation**](https://arxiv.org/pdf/2512.07503v1) (IEEE TPAMI, 2026).
-- [**SJD-PAC: Accelerating Speculative Jacobi Decoding via Proactive Drafting and Adaptive Continuation**](https://openaccess.thecvf.com/content/CVPR2026/papers/Kang_SJD-PAC_Accelerating_Speculative_Jacobi_Decoding_via_Proactive_Drafting_and_Adaptive_CVPR_2026_paper.pdf) (CVPR, 2026).
-- [**SJD-PV: Speculative Jacobi Decoding with Phrase Verification for Autoregressive Image Generation**](https://arxiv.org/pdf/2603.06666) (ACM MM, 2026).
-- [**SJD-SV: Speculative Jacobi Decoding with Semantics Verification for Autoregressive Image Generation**](https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26fd/zhang26fd.pdf) (ICML, 2026).
-- [**SJD-VP: Speculative Jacobi Decoding with Verification Prediction for Autoregressive Image Generation**](https://arxiv.org/pdf/2603.27115v1) (arXiv preprint, 2026).
-- [**Speculative Coupled Decoding for Training-Free Lossless Acceleration of Autoregressive Visual Generation**](https://arxiv.org/pdf/2510.24211v2) (ICML, 2026).
-- [**SSD: Spatially Speculative Decoding Accelerates Autoregressive Image Generation**](https://arxiv.org/pdf/2606.20543) (arXiv preprint, 2026).
-- [**The Shape of Speculation: Efficient Draft Topology for Speculative Jacobi Decoding in Autoregressive Image Generation**](https://arxiv.org/pdf/2612.08149) (arXiv preprint, 2026).
-- [**VVS: Accelerating Speculative Decoding for Visual Autoregressive Generation via Partial Verification Skipping**](https://openaccess.thecvf.com/content/CVPR2026/papers/Dong_VVS_Accelerating_Speculative_Decoding_for_Visual_Autoregressive_Generation_via_Partial_CVPR_2026_paper.pdf) (CVPR, 2026).
-- [**Accelerating Auto-regressive Text-to-Image Generation with Training-free Speculative Jacobi Decoding**](https://proceedings.iclr.cc/paper_files/paper/2025/file/e45c8d054739d31676619e7e11327f68-Paper-Conference.pdf) (ICLR, 2025).
-- [**Fast Inference of Visual Autoregressive Model with Adjacency-Adaptive Dynamical Draft Trees**](https://arxiv.org/pdf/2512.21857) (arXiv preprint, 2025).
-- [**FastVAR: Linear Visual Autoregressive Modeling via Cached Token Pruning**](https://openaccess.thecvf.com/content/ICCV2025/papers/Guo_FastVAR_Linear_Visual_Autoregressive_Modeling_via_Cached_Token_Pruning_ICCV_2025_paper.pdf) (ICCV, 2025).
-- [**Grouped Speculative Decoding for Autoregressive Image Generation**](https://openaccess.thecvf.com/content/ICCV2025/papers/So_Grouped_Speculative_Decoding_for_Autoregressive_Image_Generation_ICCV_2025_paper.pdf) (ICCV, 2025).
-- [**Hawk: Leveraging Spatial Context for Faster Autoregressive Text-to-Image Generation**](https://proceedings.neurips.cc/paper_files/paper/2025/file/cba5f2c37ed6599fb9338e470a05e05a-Paper-Conference.pdf) (NeurIPS, 2025).
-- [**LANTERN++: Enhancing Relaxed Speculative Decoding with Static Tree Drafting for Visual Auto-regressive Models**](https://arxiv.org/pdf/2502.06352) (ICLR SCOPE Workshop, 2025).
-- [**LANTERN: Accelerating Visual Autoregressive Models with Relaxed Speculative Decoding**](https://proceedings.iclr.cc/paper_files/paper/2025/file/5e1c255653eb98cef13f45b2d337c882-Paper-Conference.pdf) (ICLR, 2025).
-- [**SkipVAR: Accelerating Visual Autoregressive Modeling via Adaptive Frequency-Aware Skipping**](https://arxiv.org/pdf/2506.08908v3) (arXiv preprint, 2025).
-- [**Speculative Jacobi-Denoising Decoding for Accelerating Autoregressive Text-to-image Generation**](https://proceedings.neurips.cc/paper_files/paper/2025/file/726ab29b61a749b36d2593648716ae3c-Paper-Conference.pdf) (NeurIPS, 2025).
-- [**Towards Better & Faster Autoregressive Image Generation: From the Perspective of Entropy**](https://proceedings.neurips.cc/paper_files/paper/2025/file/2d1c26fa38f31aca8712055758194bac-Paper-Conference.pdf) (NeurIPS, 2025).
-- [**ZipAR: Parallel Autoregressive Image Generation through Spatial Locality**](https://raw.githubusercontent.com/mlresearch/v267/main/assets/he25b/he25b.pdf) (ICML, 2025).
-- [**Visual Autoregressive Modeling: Scalable Image Generation via Next-Scale Prediction**](https://proceedings.neurips.cc/paper_files/paper/2024/file/9a24e284b187f662681440ba15c416fb-Paper-Conference.pdf) (NeurIPS, 2024).
-- [**Accelerating Feedforward Computation via Parallel Nonlinear Equation Solving**](https://proceedings.mlr.press/v139/song21a/song21a.pdf) (ICML, 2021).
-- [**Predictive Sampling with Forecasting Autoregressive Models**](https://proceedings.mlr.press/v119/wiggers20a/wiggers20a.pdf) (ICML, 2020).
-- [**Blockwise Parallel Decoding for Deep Autoregressive Models**](https://proceedings.neurips.cc/paper_files/paper/2018/file/c4127b9194fe8562c64dc0f5bf2c93bc-Paper.pdf) (NeurIPS, 2018).
+| Paper and generation paradigm | Acceleration mechanism | Requirements | Limitations and evaluation conditions |
+|---|---|---|---|
+| **ADT-Tree** · Token-wise<br>[Fast Inference of Visual Autoregressive Model with Adjacency-Adaptive Dynamical Draft Trees](https://arxiv.org/pdf/2512.21857) (arXiv preprint, 2025). | **Unproductive tree branches**<br>Adapts draft-tree depth and branching to spatial adjacency during speculative image decoding. | Train or reuse a visual EAGLE-style drafter | Consideration · Deeper trees raise verification work and memory demand. |
+| **Blockwise decoding** · Token-wise<br>[Blockwise Parallel Decoding for Deep Autoregressive Models](https://proceedings.neurips.cc/paper_files/paper/2018/file/c4127b9194fe8562c64dc0f5bf2c93bc-Paper.pdf) (NeurIPS, 2018). | **Serial decoding iterations**<br>Predicts a provisional block and commits its verified prefix. The image experiment concerns super-resolution. | Block proposals and a scoring model for super-resolution | Reported scope · Image results concern super-resolution. |
+| **CIAR** · Token-wise<br>[CIAR: Interval-based Collaborative Decoding for Image Generation Acceleration](https://arxiv.org/pdf/2603.25463v1) (ICLR, 2026). | **Cloud verification requests**<br>Coordinates device-side proposals and interval-based cloud verification to reduce autoregressive image-generation cost and cloud calls. | Device drafter and cloud verifier | Consideration · End-to-end gains depend on communication latency. |
+| **COOL-SD** · Token-wise<br>[Annealed Relaxation of Speculative Decoding for Faster Autoregressive Image Generation](https://arxiv.org/pdf/2601.09212) (AAAI, 2026). | **Rejected proposals**<br>Anneals relaxed acceptance with a specified resampling distribution. | Train an EAGLE-style drafter | Consideration · Quality depends on the relaxation schedule and resampling rule. |
+| **CSD** · Token-wise<br>[CSD: Content-aware Speculative Decoding for Efficient Image Generation](https://raw.githubusercontent.com/mlresearch/v306/main/assets/wang26gi/wang26gi.pdf) (ICML, 2026). | **Rejected proposals**<br>Uses content-dependent acceptance relaxation and resampling. | No retraining with self-drafting | Consideration · Content-dependent acceptance can alter output statistics. |
+| **CSpD** · Masked<br>[Continuous Speculative Decoding for Autoregressive Image Generation](https://arxiv.org/pdf/2411.11925) (ECCV, 2026). | **Continuous sampling iterations**<br>Uses continuous speculative proposals and approximate trajectory alignment. | Compatible draft and target models | Consideration · Approximate trajectory alignment can change output quality. |
+| **Entropy-based decoding** · Token-wise<br>[Towards Better & Faster Autoregressive Image Generation: From the Perspective of Entropy](https://proceedings.neurips.cc/paper_files/paper/2025/file/2d1c26fa38f31aca8712055758194bac-Paper-Conference.pdf) (NeurIPS, 2025). | **Verification rejections**<br>Entropy controls temperature and relaxed acceptance. | Entropy-dependent acceptance thresholds | Consideration · Temperature changes also affect diversity. |
+| **FlexJacobi** · Token-wise<br>[The Shape of Speculation: Efficient Draft Topology for Speculative Jacobi Decoding in Autoregressive Image Generation](https://arxiv.org/pdf/2612.08149) (arXiv preprint, 2026). | **Draft expansion and target passes**<br>Allocates extra draft candidates to positions likely to benefit from expansion. The latency comparison excludes image decoding. | No retraining | Reported scope · Candidate allocation has a cost. Timings exclude image decoding. |
+| **GSD** · Token-wise<br>[Grouped Speculative Decoding for Autoregressive Image Generation](https://openaccess.thecvf.com/content/ICCV2025/papers/So_Grouped_Speculative_Decoding_for_Autoregressive_Image_Generation_ICCV_2025_paper.pdf) (ICCV, 2025). | **Verification rounds**<br>Groups spatially related token candidates for verification. | No retraining with SJD | Consideration · Group acceptance depends on how spatial alternatives are scored. |
+| **Hawk** · Token-wise<br>[Hawk: Leveraging Spatial Context for Faster Autoregressive Text-to-Image Generation](https://proceedings.neurips.cc/paper_files/paper/2025/file/cba5f2c37ed6599fb9338e470a05e05a-Paper-Conference.pdf) (NeurIPS, 2025). | **Target passes via spatial drafts**<br>Spatial-context drafting improves candidate prediction. | Train heads with a frozen target | Consideration · Weak spatial correlations can reduce draft acceptance. |
+| **Jacobi** · Token-wise<br>[Accelerating Feedforward Computation via Parallel Nonlinear Equation Solving](https://proceedings.mlr.press/v139/song21a/song21a.pdf) (ICML, 2021). | **Sequential sampling passes**<br>Parallel nonlinear fixed-point solving. | No retraining | Consideration · Convergence can require repeated parallel evaluations. |
+| **LANTERN** · Token-wise<br>[LANTERN: Accelerating Visual Autoregressive Models with Relaxed Speculative Decoding](https://proceedings.iclr.cc/paper_files/paper/2025/file/5e1c255653eb98cef13f45b2d337c882-Paper-Conference.pdf) (ICLR, 2025). | **Rejected draft tokens**<br>Relaxes draft verification over neighborhoods of visually similar codes. The relaxation can change the sampling distribution. | Train an auxiliary drafter in the reported setup | Reported scope · Relaxation changes the distribution and can lower recall. |
+| **LANTERN++** · Token-wise<br>[LANTERN++: Enhancing Relaxed Speculative Decoding with Static Tree Drafting for Visual Auto-regressive Models](https://arxiv.org/pdf/2502.06352) (ICLR SCOPE Workshop, 2025). | **Draft construction and rejection**<br>Combines static draft trees with relaxed speculative acceptance for visual autoregressive decoding. | Train an auxiliary drafter | Consideration · A fixed tree can spend work on unlikely branches. |
+| **LISA** · Token-wise<br>[LISA: Locality-Informed Speculative Decoding for Accelerating Autoregressive Image Generation](https://media.eventhosts.cc/Conferences/ECCV2026/pdfs/1222.pdf) (ECCV, 2026). | **Candidate rejection**<br>Locality-informed verifier modifies acceptance behavior. | Train a drafter using nearby codes as supervision | Consideration · Local similarity need not imply equal conditional probabilities. |
+| **MuLo-SD** · Token-wise<br>[Multi-Scale Local Speculative Decoding for Image Generation](https://openaccess.thecvf.com/content/CVPR2026/papers/Peruzzo_Multi-Scale_Local_Speculative_Decoding_for_Image_Generation_CVPR_2026_paper.pdf) (CVPR, 2026). | **Full-resolution drafting**<br>Low-resolution proposals with upsampling and spatially local verification. | Low-resolution model and upsampler | Consideration · Upsampling and local checks add cost. |
+| **PathSpec / PathRelax** · Token-wise<br>[PathRelax: Parallel-Path Relaxed Speculative Jacobi Decoding for Accelerating Auto-Regressive Text-to-Image Generation](https://arxiv.org/pdf/2606.10492) (arXiv preprint, 2026). | **Rejected draft paths**<br>Searches multiple draft paths with PathExplore and relaxes verification using cross-path semantic similarity in PathRelax. | Multi-path drafts and relaxed verification | Consideration · Multiple paths add work and relaxed acceptance changes the sampling rule. |
+| **Predictive Sampling** · Token-wise<br>[Predictive Sampling with Forecasting Autoregressive Models](https://proceedings.mlr.press/v119/wiggers20a/wiggers20a.pdf) (ICML, 2020). | **Sequential sampling passes**<br>Uses fixed-point updates and learned forecasts to sample future image variables with fewer sequential AR evaluations. | Train a forecaster for the learned variant | Consideration · Forecasting work must be recovered through fewer updates. |
+| **SCD** · Token-wise<br>[Speculative Coupled Decoding for Training-Free Lossless Acceleration of Autoregressive Visual Generation](https://arxiv.org/pdf/2510.24211v2) (ICML, 2026). | **Repeated token proposals**<br>Couples stochastic draws across Jacobi iterations to stabilize draft candidates. | No retraining | Consideration · Coupled draws can still change when the conditional distribution shifts. |
+| **SJD** · Token-wise<br>[Accelerating Auto-regressive Text-to-Image Generation with Training-free Speculative Jacobi Decoding](https://proceedings.iclr.cc/paper_files/paper/2025/file/e45c8d054739d31676619e7e11327f68-Paper-Conference.pdf) (ICLR, 2025). | **Serial target passes**<br>Jacobi candidate reuse with stochastic verification. | No retraining or separate drafter | Consideration · Short accepted prefixes leave most draft work unused. |
+| **SJD++** · Token-wise<br>[SJD++: Improved Speculative Jacobi Decoding for Training-free Acceleration of Discrete Auto-regressive Text-to-Image Generation](https://arxiv.org/pdf/2512.07503v1) (IEEE TPAMI, 2026). | **Repeated drafting**<br>Retains high-confidence unaccepted draft states. | No retraining | Consideration · High-confidence candidates can become stale after a prefix change. |
+| **SJD-PAC** · Token-wise<br>[SJD-PAC: Accelerating Speculative Jacobi Decoding via Proactive Drafting and Adaptive Continuation](https://openaccess.thecvf.com/content/CVPR2026/papers/Kang_SJD-PAC_Accelerating_Speculative_Jacobi_Decoding_via_Proactive_Drafting_and_Adaptive_CVPR_2026_paper.pdf) (CVPR, 2026). | **Redrafting after verification**<br>Proactive drafting and adaptive continuation. | No retraining | Consideration · Continuing an inaccurate draft spends additional work. |
+| **SJD-PV** · Token-wise<br>[SJD-PV: Speculative Jacobi Decoding with Phrase Verification for Autoregressive Image Generation](https://arxiv.org/pdf/2603.06666) (ACM MM, 2026). | **Repeated phrase verification**<br>Groups visual-token phrases using corpus co-occurrence and verifies aggregated proposal ratios to reduce repeated Jacobi rounds. | Visual phrase co-occurrence statistics | Consideration · Rare visual phrases may have little corpus support. |
+| **SJD-SV** · Token-wise<br>[SJD-SV: Speculative Jacobi Decoding with Semantics Verification for Autoregressive Image Generation](https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26fd/zhang26fd.pdf) (ICML, 2026). | **Subsequence verification**<br>Semantic subsequence verification changes the tested/committed positions. | No retraining | Consideration · Semantic agreement alone does not guarantee exact token probabilities. |
+| **SJD-VP** · Token-wise<br>[SJD-VP: Speculative Jacobi Decoding with Verification Prediction for Autoregressive Image Generation](https://arxiv.org/pdf/2603.27115v1) (arXiv preprint, 2026). | **Unproductive draft continuations**<br>Uses historical probability trajectories to guide candidate construction and verification in Speculative Jacobi Decoding. | No retraining | Consideration · Past probability trends can fail to predict acceptance. |
+| **SJD²** · Token-wise<br>[Speculative Jacobi-Denoising Decoding for Accelerating Autoregressive Text-to-image Generation](https://proceedings.neurips.cc/paper_files/paper/2025/file/726ab29b61a749b36d2593648716ae3c-Paper-Conference.pdf) (NeurIPS, 2025). | **Draft refinement passes**<br>Fine-tunes noisy embeddings for next-clean-token prediction. | Fine-tune the predictor on noisy embeddings | Consideration · Requires adaptation to noisy draft embeddings. |
+| **Spatial SSD** · Token-wise<br>[SSD: Spatially Speculative Decoding Accelerates Autoregressive Image Generation](https://arxiv.org/pdf/2606.20543) (arXiv preprint, 2026). | **Serial spatial prediction**<br>Proposes horizontal and vertical continuations, then verifies and corrects two-dimensional speculative drafts in parallel. | Train spatial heads on model outputs | Consideration · Inconsistent horizontal and vertical proposals need correction. |
+| **VVS** · Token-wise<br>[VVS: Accelerating Speculative Decoding for Visual Autoregressive Generation via Partial Verification Skipping](https://openaccess.thecvf.com/content/CVPR2026/papers/Dong_VVS_Accelerating_Speculative_Decoding_for_Visual_Autoregressive_Generation_via_Partial_CVPR_2026_paper.pdf) (CVPR, 2026). | **Target verification calls**<br>Skips verification for selected provisional positions. | Provide a pretrained drafter | Consideration · Skipped checks leave some drafts unverified. |
 
 </details>
 
-[↑ Contents](#contents)
+[↑ Back to taxonomy](#taxonomy-of-acceleration-methods)
 
-### Reducing Conditional Computation
+### 3.2 Generation Scheduling
+
+Larger prediction groups reduce the number of sequential stages when they allow more tokens to be generated together. The generation order determines which tokens are available as context.
+
+Also discussed here · [FastVAR](#42-selective-attention-and-network-computation)
+
+<details>
+<summary><strong>6 papers</strong> · §3.2</summary>
+
+| Paper and generation paradigm | Acceleration mechanism | Requirements | Limitations and evaluation conditions |
+|---|---|---|---|
+| **GtR** · Masked<br>[Generation then Reconstruction: Accelerating Masked Autoregressive Models via Two-Stage Sampling](https://proceedings.iclr.cc/paper_files/paper/2026/file/d9251dc20346dffe9b6db86dcc6f8cc9-Paper-Conference.pdf) (ICLR, 2026). | **Spatial rounds and inner updates**<br>Establishes spatial context with hierarchical checkerboard groups and allocates diffusion-head updates across generation stages and detail regions. | No retraining | Consideration · Fewer outer rounds can still require many diffusion updates. |
+| **MoSs** · Scale-wise<br>[MoSs: Mixture of Scales for Efficient High-Resolution Autoregressive Image Generation](https://ojs.aaai.org/index.php/AAAI/article/download/37611/41573) (AAAI, 2026). | **Late refinement stages**<br>Mixes scale work and dispatches late refinement selectively. | No retraining | Consideration · Selective dispatch adds work and may omit fine detail. |
+| **PJD** · Token-wise<br>[Parallel Jacobi Decoding for Fast Autoregressive Image Generation](https://openaccess.thecvf.com/content/CVPR2026/papers/Liao_Parallel_Jacobi_Decoding_for_Fast_Autoregressive_Image_Generation_CVPR_2026_paper.pdf) (CVPR, 2026). | **Serial Jacobi rounds**<br>Spatial parallel drafts with adaptive attention masks. | No retraining | Consideration · Changing the attention mask affects available context. |
+| **SkipVAR** · Scale-wise<br>[SkipVAR: Accelerating Visual Autoregressive Modeling via Adaptive Frequency-Aware Skipping](https://arxiv.org/pdf/2506.08908v3) (arXiv preprint, 2025). | **Late scales and guidance calls**<br>Uses sample-dependent frequency statistics to skip later scales or omit selected unconditional guidance evaluations. | Fit logistic classifiers without retraining the generator | Consideration · The number of skipped evaluations depends on the input. |
+| **VAR** · Scale-wise<br>[Visual Autoregressive Modeling: Scalable Image Generation via Next-Scale Prediction](https://proceedings.neurips.cc/paper_files/paper/2024/file/9a24e284b187f662681440ba15c416fb-Paper-Conference.pdf) (NeurIPS, 2024). | **Sequential scale transitions**<br>Next-scale prediction replaces raster next-token progression. | Coarse-to-fine scale predictor | Consideration · Fine scales still process many positions in parallel. |
+| **ZipAR** · Token-wise<br>[ZipAR: Parallel Autoregressive Image Generation through Spatial Locality](https://raw.githubusercontent.com/mlresearch/v267/main/assets/he25b/he25b.pdf) (ICML, 2025). | **Serial row dependencies**<br>Spatially parallel decoding with local context windows. | No retraining | Consideration · A new row needs enough local context from the previous row. |
+
+</details>
+
+[↑ Back to taxonomy](#taxonomy-of-acceleration-methods)
+
+## Reducing Conditional Computation
 
 [![Feature reuse, selective computation, sampling and quantization within one AR stage.](assets/figures/Fig5.png)](assets/figures/Fig5.png)
 
-[Compare methods and settings](papers/conditional-computation/README.md) · [Open full-size diagram](assets/figures/Fig5.png)
+[4.1 Feature Reuse and KV-Cache Management](#41-feature-reuse-and-kv-cache-management) · [4.2 Selective Attention and Network Computation](#42-selective-attention-and-network-computation) · [4.3 Guidance and Conditional-Sampling Reduction](#43-guidance-and-conditional-sampling-reduction) · [4.4 Numerical Precision and Quantization](#44-numerical-precision-and-quantization)
+
+### 4.1 Feature Reuse and KV-Cache Management
+
+Cache reuse depends on which states remain valid when the context changes. A smaller cache can save memory without reducing latency.
+
+Also discussed here · [MergeVQ](#53-efficient-visual-representations-and-reconstruction)
 
 <details>
-<summary>Show 42 papers</summary>
+<summary><strong>13 papers</strong> · §4.1</summary>
 
-- [**Adaptive Visual Autoregressive Acceleration via Dual-Linkage Entropy Analysis**](https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26dq/zhang26dq.pdf) (ICML, 2026).
-- [**AMS-KV: Adaptive KV Caching in Multi-Scale Visual Autoregressive Transformers**](https://arxiv.org/pdf/2511.16047) (AAAI, 2026).
-- [**ARVAR: Accelerating Visual Autoregressive Model via Attention Retrospect**](https://media.eventhosts.cc/Conferences/ECCV2026/pdfs/2002.pdf) (ECCV, 2026).
-- [**Depth Adaptive Efficient Visual Autoregressive Modeling**](https://arxiv.org/pdf/2604.17286) (CVPR Findings, 2026).
-- [**Enabling 8B Bitwise Autoregressive Image Generation on Edge GPUs**](https://iris.unimore.it/bitstream/11380/1400428/4/2026icpr.pdf) (ICPR 2026, proceedings 2027).
-- [**Entropy-Aware Dynamic KV Cache Sparsification for Autoregressive Image Generation and Editing**](https://raw.githubusercontent.com/mlresearch/v306/main/assets/tong26k/tong26k.pdf) (ICML, 2026).
-- [**FasterVAR: Plug-and-Play Acceleration for Visual Autoregressive Models**](https://raw.githubusercontent.com/mlresearch/v306/main/assets/li26go/li26go.pdf) (ICML, 2026).
-- [**FastHybrid: Accelerating Hybrid Autoregressive Image Generation with Lookahead and Guided Decoding**](https://openaccess.thecvf.com/content/CVPR2026/papers/Jiang_FastHybrid_Accelerating_Hybrid_Autoregressive_Image_Generation_with_Lookahead_and_Guided_CVPR_2026_paper.pdf) (CVPR, 2026).
-- [**Generation then Reconstruction: Accelerating Masked Autoregressive Models via Two-Stage Sampling**](https://proceedings.iclr.cc/paper_files/paper/2026/file/d9251dc20346dffe9b6db86dcc6f8cc9-Paper-Conference.pdf) (ICLR, 2026).
-- [**HACK++: Towards More Effective Head-Aware Key-Value Compression for Efficient Visual Autoregressive Modeling**](https://arxiv.org/pdf/2606.08302v1) (arXiv preprint, 2026).
-- [**Head-Aware Key-Value Compression for Efficient Autoregressive Image Generation**](https://arxiv.org/pdf/2605.20600) (arXiv preprint, 2026).
-- [**Head-Aware KV Cache Compression for Efficient Visual Autoregressive Modeling**](https://arxiv.org/pdf/2504.09261) (AAAI, 2026).
-- [**HeatKV: Head-tuned KV-cache Compression for Visual Autoregressive Modeling**](https://arxiv.org/pdf/2605.14877) (NeurIPS, 2026, to appear).
-- [**HGA-Quant: Heterogeneity-Aware Quantization for AutoRegressive Visual Generation Models**](https://arxiv.org/pdf/2610.15297) (arXiv preprint, 2026).
-- [**LazyVAR: Accelerating Visual Autoregressive Models via Scale-wise Token Pruning and Parallel Group Decoding**](https://openaccess.thecvf.com/content/CVPR2026/papers/Mao_LazyVAR_Accelerating_Visual_Autoregressive_Models_via_Scale-wise_Token_Pruning_and_CVPR_2026_paper.pdf) (CVPR, 2026).
-- [**LineAR: Autoregressive Image Generation Needs Only a Few Lines of Cached Tokens**](https://arxiv.org/pdf/2512.04857v1) (ECCV, 2026).
-- [**MARché: Fast Masked Autoregressive Image Generation with Cache-Aware Attention**](https://arxiv.org/pdf/2506.12035) (ECCV, 2026).
-- [**Post-training Quantization for Hybrid Iterative Generative Models**](https://arxiv.org/pdf/2608.13932) (IEEE TCSVT, 2026).
-- [**PTQ4ARVG: Post-Training Quantization for AutoRegressive Visual Generation Models**](https://proceedings.iclr.cc/paper_files/paper/2026/file/81a28be483155f802ddef448d6fc4b57-Paper-Conference.pdf) (ICLR, 2026).
-- [**RADAR: VQ-VAE Decoder of VAR is a Good Student for Restoring Against Degradation by Acceleration**](https://openaccess.thecvf.com/content/CVPR2026/papers/Wang_RADAR_VQ-VAE_Decoder_of_VAR_is_a_Good_Student_for_CVPR_2026_paper.pdf) (CVPR, 2026).
-- [**Shift-and-Sum Quantization for Visual Autoregressive Models**](https://proceedings.iclr.cc/paper_files/paper/2026/file/89379d5fc6eb34ff98488202fb52b9d0-Paper-Conference.pdf) (ICLR, 2026).
-- [**SparVAR: Exploring Sparsity in Visual AutoRegressive Modeling for Training-Free Acceleration**](https://openaccess.thecvf.com/content/CVPR2026/papers/Li_SparVAR_Exploring_Sparsity_in_Visual_AutoRegressive_Modeling_for_Training-Free_Acceleration_CVPR_2026_paper.pdf) (CVPR, 2026).
-- [**StepVAR: Structure-Texture Guided Pruning for Visual Autoregressive Models**](https://arxiv.org/pdf/2603.01757) (ACM ICMR, 2026).
-- [**TMXVAR: Twin Microscaling Floating-Point Quantization for Efficient Visual Autoregressive Model Inference on FPGA**](https://doi.org/10.1109/TCAD.2026.3734745) (IEEE TCAD, 2026).
-- [**ToProVAR: Efficient Visual Autoregressive Modeling via Tri-Dimensional Entropy-Aware Semantic Analysis and Sparsity Optimization**](https://arxiv.org/pdf/2602.22948) (ICLR, 2026).
-- [**Understanding and Exploiting Diagonal Attention Sparsity in Autoregressive Image Generation**](https://arxiv.org/pdf/2609.19702) (IISWC, 2026).
-- [**VAR-Q: Tuning-free KV Cache Quantization for Visual Autoregressive Image and Video Generation**](https://arxiv.org/pdf/2611.05380) (NeurIPS, 2026, to appear).
-- [**DiSA: Diffusion Step Annealing in Autoregressive Image Generation**](https://arxiv.org/pdf/2505.20297v1) (arXiv preprint, 2025).
-- [**Effective and Efficient Masked Image Generation Models**](https://raw.githubusercontent.com/mlresearch/v267/main/assets/you25d/you25d.pdf) (ICML, 2025).
-- [**FastVAR: Linear Visual Autoregressive Modeling via Cached Token Pruning**](https://openaccess.thecvf.com/content/ICCV2025/papers/Guo_FastVAR_Linear_Visual_Autoregressive_Modeling_via_Cached_Token_Pruning_ICCV_2025_paper.pdf) (ICCV, 2025).
-- [**FPQVAR: Floating Point Quantization for Visual Autoregressive Model with FPGA Hardware Co-design**](https://arxiv.org/pdf/2505.16335) (arXiv preprint, 2025).
-- [**Frequency-Aware Autoregressive Modeling for Efficient High-Resolution Image Synthesis**](https://arxiv.org/pdf/2507.20454) (ICCV, 2025).
-- [**LazyMAR: Accelerating Masked Autoregressive Models via Feature Caching**](https://openaccess.thecvf.com/content/ICCV2025/papers/Yan_LazyMAR_Accelerating_Masked_Autoregressive_Models_via_Feature_Caching_ICCV_2025_paper.pdf) (ICCV, 2025).
-- [**Make It Efficient: Dynamic Sparse Attention for Autoregressive Image Generation**](https://arxiv.org/pdf/2506.18226) (arXiv preprint, 2025).
-- [**Memory-Efficient Visual Autoregressive Modeling with Scale-Aware KV Cache Compression**](https://proceedings.neurips.cc/paper_files/paper/2025/file/14550b451b65682b09f9080026d00a7e-Paper-Conference.pdf) (NeurIPS, 2025).
-- [**MergeVQ: A Unified Framework for Visual Generation and Representation with Disentangled Token Merging and Quantization**](https://arxiv.org/pdf/2504.00999) (CVPR, 2025).
-- [**Plug-and-Play Context Feature Reuse for Efficient Masked Generation**](https://proceedings.neurips.cc/paper_files/paper/2025/file/2e628a90ac4accdbcc67e8c960c1817f-Paper-Conference.pdf) (NeurIPS, 2025).
-- [**SkipVAR: Accelerating Visual Autoregressive Modeling via Adaptive Frequency-Aware Skipping**](https://arxiv.org/pdf/2506.08908v3) (arXiv preprint, 2025).
-- [**SSD: Spatial-Semantic Head Decoupling for Efficient Autoregressive Image Generation**](https://arxiv.org/pdf/2510.18716v1) (arXiv preprint, 2025).
-- [**Switti: Designing Scale-Wise Transformers for Text-to-Image Synthesis**](https://arxiv.org/pdf/2412.01819v4) (arXiv preprint, 2025).
-- [**LiteVAR: Compressing Visual Autoregressive Modelling with Efficient Attention and Quantization**](https://arxiv.org/pdf/2411.17178) (NeurIPS Workshop on Machine Learning and Compression, 2024).
-- [**Fast Generation for Convolutional Autoregressive Models**](https://openreview.net/references/pdf?id=rkdF0ZNKl) (ICLR Workshop, 2017).
+| Paper and generation paradigm | Acceleration mechanism | Requirements | Limitations and evaluation conditions |
+|---|---|---|---|
+| **ADSA** · Token-wise<br>[Make It Efficient: Dynamic Sparse Attention for Autoregressive Image Generation](https://arxiv.org/pdf/2506.18226) (arXiv preprint, 2025). | **KV writes and attention pairs**<br>Combines dynamic sparse attention with selective KV-cache updates for visual autoregressive decoding. | No retraining | Consideration · Cache savings and attention savings need separate measurements. |
+| **AMS-KV** · Scale-wise<br>[AMS-KV: Adaptive KV Caching in Multi-Scale Visual Autoregressive Transformers](https://arxiv.org/pdf/2511.16047) (AAAI, 2026). | **Retained context**<br>Retains condensed and local scales with adaptive cache allocation. | Set thresholds and budget limits | Consideration · Condensation can lose fine spatial information. |
+| **Fast PixelCNN++** · Pixel-wise<br>[Fast Generation for Convolutional Autoregressive Models](https://openreview.net/references/pdf?id=rkdF0ZNKl) (ICLR Workshop, 2017). | **Repeated causal convolutions**<br>Caches intermediate convolutional states to avoid repeated receptive-field computation during PixelCNN++ image generation. | Intermediate convolution caches | Consideration · Intermediate activations consume memory. |
+| **HACK** · Scale-wise<br>[Head-Aware KV Cache Compression for Efficient Visual Autoregressive Modeling](https://arxiv.org/pdf/2504.09261) (AAAI, 2026). | **KV cache size**<br>Head-dependent cache compression. | Profile contextual and structural heads offline | Consideration · Compression can discard long-range dependencies. |
+| **HACK++** · Scale-wise<br>[HACK++: Towards More Effective Head-Aware Key-Value Compression for Efficient Visual Autoregressive Modeling](https://arxiv.org/pdf/2606.08302v1) (arXiv preprint, 2026). | **Historical KV and current attention**<br>Separately controls current-scale attention computation and historical KV retention using head-aware budgets. | Classify heads by offline calibration | Consideration · A smaller history does not imply fewer current-scale queries. |
+| **HeadKV** · Token-wise<br>[Head-Aware Key-Value Compression for Efficient Autoregressive Image Generation](https://arxiv.org/pdf/2605.20600) (arXiv preprint, 2026). | **Per-head KV storage**<br>Estimates head locality during early decoding and combines head-specific cache budgets with stratified token eviction. | No retraining | Consideration · Early locality estimates may not hold later. |
+| **HeatKV** · Scale-wise<br>[HeatKV: Head-tuned KV-cache Compression for Visual Autoregressive Modeling](https://arxiv.org/pdf/2605.14877) (NeurIPS, 2026, to appear). | **KV capacity by head and scale**<br>Uses offline attention calibration to allocate a fixed KV-cache memory budget to individual head-scale pairs. | Collect attention statistics offline | Consideration · Offline allocation depends on representative calibration data. |
+| **LazyMAR** · Masked<br>[LazyMAR: Accelerating Masked Autoregressive Models via Feature Caching](https://openaccess.thecvf.com/content/ICCV2025/papers/Yan_LazyMAR_Accelerating_Masked_Autoregressive_Models_via_Feature_Caching_ICCV_2025_paper.pdf) (ICCV, 2025). | **Repeated feature and guidance evaluations**<br>Reuses stable token features and caches the difference between conditional and unconditional outputs. | No retraining | Reported scope · Savings from the two caches overlap. |
+| **LineAR** · Token-wise<br>[LineAR: Autoregressive Image Generation Needs Only a Few Lines of Cached Tokens](https://arxiv.org/pdf/2512.04857v1) (ECCV, 2026). | **Historical KV storage**<br>Progressively evicts historical lines outside retained dependency regions. | No retraining | Consideration · Evicted lines are unavailable to later predictions. |
+| **MARché** · Masked<br>[MARché: Fast Masked Autoregressive Image Generation with Cache-Aware Attention](https://arxiv.org/pdf/2506.12035) (ECCV, 2026). | **Context recomputation**<br>Cache-aware attention and selective KV refresh. | No retraining | Consideration · Changing visible tokens can invalidate cached states. |
+| **ReCAP** · Masked<br>[Plug-and-Play Context Feature Reuse for Efficient Masked Generation](https://proceedings.neurips.cc/paper_files/paper/2025/file/2e628a90ac4accdbcc67e8c960c1817f-Paper-Conference.pdf) (NeurIPS, 2025). | **Full predictor calls**<br>Alternates full evaluations with low-cost cached-context steps. | Use a pretrained masked generator | Consideration · Long reuse intervals can leave stale context. |
+| **ScaleKV** · Scale-wise<br>[Memory-Efficient Visual Autoregressive Modeling with Scale-Aware KV Cache Compression](https://proceedings.neurips.cc/paper_files/paper/2025/file/14550b451b65682b09f9080026d00a7e-Paper-Conference.pdf) (NeurIPS, 2025). | **Cached scales and positions**<br>Layer-dependent retention of scales and cache entries. | Calibrate layer budgets offline | Consideration · Retention decisions vary in importance across layers. |
+| **SSD (heads)** · Token-wise<br>[SSD: Spatial-Semantic Head Decoupling for Efficient Autoregressive Image Generation](https://arxiv.org/pdf/2510.18716v1) (arXiv preprint, 2025). | **KV retention by head**<br>Retains a recent window for spatial-locality heads and selected historical tokens for semantic-sink heads. | Profile head types offline | Consideration · A fixed head classification may miss changing dependencies. |
 
 </details>
 
-[↑ Contents](#contents)
+[↑ Back to taxonomy](#taxonomy-of-acceleration-methods)
 
-### Designing Efficient Autoregressive Generators
+### 4.2 Selective Attention and Network Computation
+
+Methods in this group skip attention pairs, tokens or entire layers. The net speedup depends in part on the cost of selecting and restoring omitted features.
+
+Also discussed here · [ADSA](#41-feature-reuse-and-kv-cache-management) · [HACK++](#41-feature-reuse-and-kv-cache-management)
+
+<details>
+<summary><strong>14 papers</strong> · §4.2</summary>
+
+| Paper and generation paradigm | Acceleration mechanism | Requirements | Limitations and evaluation conditions |
+|---|---|---|---|
+| **ARVAR** · Scale-wise<br>[ARVAR: Accelerating Visual Autoregressive Model via Attention Retrospect](https://media.eventhosts.cc/Conferences/ECCV2026/pdfs/2002.pdf) (ECCV, 2026). | **Token updates and guidance**<br>Uses earlier attention for token selection and removes a late guidance branch. | No retraining | Consideration · Joint gains cannot be attributed to selection alone. |
+| **DepthVAR** · Scale-wise<br>[Depth Adaptive Efficient Visual Autoregressive Modeling](https://arxiv.org/pdf/2604.17286) (CVPR Findings, 2026). | **Executed layers per position**<br>Adapts network depth across visual positions and substitutes earlier-scale information for omitted updates. | No retraining | Consideration · Earlier-scale features may poorly approximate omitted layer outputs. |
+| **Diagonal sparsity** · Token-wise<br>[Understanding and Exploiting Diagonal Attention Sparsity in Autoregressive Image Generation](https://arxiv.org/pdf/2609.19702) (IISWC, 2026). | **Attention and KV access**<br>Exploits diagonal attention patterns to reduce attention and KV access during raster-order image generation. | Raster order with sparse attention | Consideration · Diagonal structure depends on the raster ordering. |
+| **FasterVAR** · Scale-wise<br>[FasterVAR: Plug-and-Play Acceleration for Visual Autoregressive Models](https://raw.githubusercontent.com/mlresearch/v306/main/assets/li26go/li26go.pdf) (ICML, 2026). | **Late-scale Transformer work**<br>Projects approximately low-rank late-scale features so the Transformer processes representative positions. | Select ranks without retraining | Consideration · Projection and recovery add work. Rank controls fidelity. |
+| **FastVAR** · Scale-wise<br>[FastVAR: Linear Visual Autoregressive Modeling via Cached Token Pruning](https://openaccess.thecvf.com/content/ICCV2025/papers/Guo_FastVAR_Linear_Visual_Autoregressive_Modeling_via_Cached_Token_Pruning_ICCV_2025_paper.pdf) (ICCV, 2025). | **Within-scale token updates**<br>Prunes tokens within a scale and recovers features from the preceding scale. The Infinity configuration also skips the last two scales. | No retraining | Reported scope · The reported HART timings exclude VAE decoding. Scale skipping applies to Infinity. |
+| **LazyVAR** · Scale-wise<br>[LazyVAR: Accelerating Visual Autoregressive Models via Scale-wise Token Pruning and Parallel Group Decoding](https://openaccess.thecvf.com/content/CVPR2026/papers/Mao_LazyVAR_Accelerating_Visual_Autoregressive_Models_via_Scale-wise_Token_Pruning_and_CVPR_2026_paper.pdf) (CVPR, 2026). | **Token and scale evaluations**<br>Scale-dependent token pruning plus grouped scale decoding. | No retraining | Consideration · Grouped decoding changes the context available within a group. |
+| **LiteVAR** · Scale-wise<br>[LiteVAR: Compressing Visual Autoregressive Modelling with Efficient Attention and Quantization](https://arxiv.org/pdf/2411.17178) (NeurIPS Workshop on Machine Learning and Compression, 2024). | **Attention, guidance and precision**<br>Combines scale-dependent attention windows with guidance-branch attention sharing and mixed-precision quantization. | Calibrate layer settings without retraining | Consideration · Combined latency depends on low-precision kernel support. |
+| **NOVA** · Scale-wise<br>[Adaptive Visual Autoregressive Acceleration via Dual-Linkage Entropy Analysis](https://raw.githubusercontent.com/mlresearch/v306/main/assets/zhang26dq/zhang26dq.pdf) (ICML, 2026). | **Token updates and residuals**<br>Entropy-guided adaptive token reduction and cached residual reuse. | No retraining | Consideration · Cached residuals can drift as local detail changes. |
+| **RADAR** · Scale-wise<br>[RADAR: VQ-VAE Decoder of VAR is a Good Student for Restoring Against Degradation by Acceleration](https://openaccess.thecvf.com/content/CVPR2026/papers/Wang_RADAR_VQ-VAE_Decoder_of_VAR_is_a_Good_Student_for_CVPR_2026_paper.pdf) (CVPR, 2026). | **Sparse token prediction**<br>Cost-constrained sparse prediction and decoder adaptation. | Adapt decoder with low-rank self-distillation | Consideration · Decoder adaptation cannot reliably recover lost global structure. |
+| **SparseAR** · Token-wise<br>[Entropy-Aware Dynamic KV Cache Sparsification for Autoregressive Image Generation and Editing](https://raw.githubusercontent.com/mlresearch/v306/main/assets/tong26k/tong26k.pdf) (ICML, 2026). | **Attention over cached tokens**<br>Entropy-aware cache sparsification. | No retraining | Consideration · Entropy alone may miss later relevance. |
+| **SparseVAR** · Scale-wise<br>[Frequency-Aware Autoregressive Modeling for Efficient High-Resolution Image Synthesis](https://arxiv.org/pdf/2507.20454) (ICCV, 2025). | **Fine-scale token computation**<br>Frequency-guided token omission and recovery. | Set thresholds without retraining | Consideration · Recovered features may miss high-frequency detail. |
+| **SparVAR** · Scale-wise<br>[SparVAR: Exploring Sparsity in Visual AutoRegressive Modeling for Training-Free Acceleration](https://openaccess.thecvf.com/content/CVPR2026/papers/Li_SparVAR_Exploring_Sparsity_in_Visual_AutoRegressive_Modeling_for_Training-Free_Acceleration_CVPR_2026_paper.pdf) (CVPR, 2026). | **Attention interactions**<br>Predicts sparse attention patterns from earlier scales. | No retraining | Consideration · Coarse attention patterns can miss fine-scale relationships. |
+| **StepVAR** · Scale-wise<br>[StepVAR: Structure-Texture Guided Pruning for Visual Autoregressive Models](https://arxiv.org/pdf/2603.01757) (ACM ICMR, 2026). | **Token updates**<br>Structural and texture criteria select retained tokens. | No retraining | Consideration · Selection must retain both structure and texture. |
+| **ToProVAR** · Scale-wise<br>[ToProVAR: Efficient Visual Autoregressive Modeling via Tri-Dimensional Entropy-Aware Semantic Analysis and Sparsity Optimization](https://arxiv.org/pdf/2602.22948) (ICLR, 2026). | **Sparse token execution**<br>Entropy-guided sparse execution. | Calibrate pruning onset per backbone | Consideration · Selection overhead matters at low pruning rates. |
+
+</details>
+
+[↑ Back to taxonomy](#taxonomy-of-acceleration-methods)
+
+### 4.3 Guidance and Conditional-Sampling Reduction
+
+Guidance reuses or omits branch evaluations. Inner sampling reduces updates inside a generation stage. Neither requires fewer outer stages.
+
+Also discussed here · [GtR](#32-generation-scheduling) · [LazyMAR](#41-feature-reuse-and-kv-cache-management) · [LiteVAR](#42-selective-attention-and-network-computation) · [SkipVAR](#32-generation-scheduling) · [Switti](#52-efficient-generation-structures-and-conditioning)
+
+<details>
+<summary><strong>3 papers</strong> · §4.3</summary>
+
+| Paper and generation paradigm | Acceleration mechanism | Requirements | Limitations and evaluation conditions |
+|---|---|---|---|
+| **DiSA** · Masked / Scale-wise<br>[DiSA: Diffusion Step Annealing in Autoregressive Image Generation](https://arxiv.org/pdf/2505.20297v1) (arXiv preprint, 2025). | **Diffusion-head updates**<br>Progressively reduces diffusion-head sampling steps as autoregressive generation advances. | No retraining | Consideration · Later positions can still require detailed refinement. |
+| **eMIGM** · Masked<br>[Effective and Efficient Masked Image Generation Models](https://raw.githubusercontent.com/mlresearch/v267/main/assets/you25d/you25d.pdf) (ICML, 2025). | **Outer stages and solver steps**<br>Combines an exponential masked-position schedule with reduced solver updates and classifier-free guidance restricted to selected intervals. | Train a masked image generator | Consideration · Changing both schedules confounds stage-only comparisons. |
+| **FastHybrid** · Masked<br>[FastHybrid: Accelerating Hybrid Autoregressive Image Generation with Lookahead and Guided Decoding](https://openaccess.thecvf.com/content/CVPR2026/papers/Jiang_FastHybrid_Accelerating_Hybrid_Autoregressive_Image_Generation_with_Lookahead_and_Guided_CVPR_2026_paper.pdf) (CVPR, 2026). | **Inner sampling updates**<br>Uses parallel lookahead candidates and conditioning-feature consistency to guide a shorter diffusion sampling trajectory. | No retraining | Consideration · Lookahead proposals add work before the shortened trajectory. |
+
+</details>
+
+[↑ Back to taxonomy](#taxonomy-of-acceleration-methods)
+
+### 4.4 Numerical Precision and Quantization
+
+Quantization can reduce memory use for weights, activations and cached states. Latency gains depend on hardware support for the chosen precision and the kernels used at inference.
+
+Also discussed here · [LiteVAR](#42-selective-attention-and-network-computation)
+
+<details>
+<summary><strong>8 papers</strong> · §4.4</summary>
+
+| Paper and generation paradigm | Acceleration mechanism | Requirements | Limitations and evaluation conditions |
+|---|---|---|---|
+| **FPQVAR** · Scale-wise<br>[FPQVAR: Floating Point Quantization for Visual Autoregressive Model with FPGA Hardware Co-design](https://arxiv.org/pdf/2505.16335) (arXiv preprint, 2025). | **Low-bit arithmetic and KV storage**<br>Uses asymmetric low-bit floating-point formats with learned transformations and an FPGA implementation for visual autoregressive inference. | Learn smoothing and configure the accelerator | Reported scope · Reported hardware gains depend on the FPGA implementation. |
+| **HGA-Quant** · Scale-wise<br>[HGA-Quant: Heterogeneity-Aware Quantization for AutoRegressive Visual Generation Models](https://arxiv.org/pdf/2610.15297) (arXiv preprint, 2026). | **Weight and activation precision**<br>Combines tail-aware weight calibration with stage-dependent activation precision allocation. | Calibrate quantizers and set a precision budget | Consideration · Precision requirements change across scales. |
+| **HyGenQ** · Masked<br>[Post-training Quantization for Hybrid Iterative Generative Models](https://arxiv.org/pdf/2608.13932) (IEEE TCSVT, 2026). | **Hybrid-model precision**<br>Applies hierarchical cluster decoupling and scaling recalibration to low-bit hybrid AR-diffusion models. | Calibrate channel groups and rescaling | Consideration · AR and diffusion components have different activation statistics. |
+| **PTQ4ARVG** · Token-wise / Scale-wise<br>[PTQ4ARVG: Post-Training Quantization for AutoRegressive Visual Generation Models](https://proceedings.iclr.cc/paper_files/paper/2026/file/81a28be483155f802ddef448d6fc4b57-Paper-Conference.pdf) (ICLR, 2026). | **Weight and activation precision**<br>Post-training weight/activation quantization and calibration. | Perform entropy-guided calibration | Consideration · Calibration must cover the generation states used at inference. |
+| **Shift-and-Sum** · Scale-wise<br>[Shift-and-Sum Quantization for Visual Autoregressive Models](https://proceedings.iclr.cc/paper_files/paper/2026/file/89379d5fc6eb34ff98488202fb52b9d0-Paper-Conference.pdf) (ICLR, 2026). | **Quantized arithmetic**<br>Shift-and-sum value quantization with calibration resampling. | Resample calibration data by codebook probabilities | Reported scope · Reported CPU throughput does not establish a GPU speedup. |
+| **TMXVAR** · Scale-wise<br>[TMXVAR: Twin Microscaling Floating-Point Quantization for Efficient Visual Autoregressive Model Inference on FPGA](https://doi.org/10.1109/TCAD.2026.3734745) (IEEE TCAD, 2026). | **Microscaling arithmetic**<br>Uses low-bit microscaling floating-point formats with FPGA co-design for visual autoregressive inference. | FPGA implementation | Reported scope · FPGA results do not establish GPU latency. |
+| **VAR-Compressor** · Scale-wise<br>[Enabling 8B Bitwise Autoregressive Image Generation on Edge GPUs](https://iris.unimore.it/bitstream/11380/1400428/4/2026icpr.pdf) (ICPR 2026, proceedings 2027). | **Model and cache memory**<br>Compresses weights and activations. Adding KV quantization further reduces memory but increases latency in the reported Infinity-8B setting. | Calibrate compressed weights and activations | Reported scope · KV compression increased latency in the reported Infinity-8B test. |
+| **VAR-Q** · Scale-wise<br>[VAR-Q: Tuning-free KV Cache Quantization for Visual Autoregressive Image and Video Generation](https://arxiv.org/pdf/2611.05380) (NeurIPS, 2026, to appear). | **KV storage**<br>Quantizes cached keys and values by channel and generation block. Bit packing reduces memory use. | No calibration or retraining | Consideration · A larger feasible batch does not imply lower single-image latency. |
+
+</details>
+
+[↑ Back to taxonomy](#taxonomy-of-acceleration-methods)
+
+## Designing Efficient Autoregressive Generators
 
 [![Efficient predictors, generation structures, visual codes and learned samplers.](assets/figures/Fig6.png)](assets/figures/Fig6.png)
 
-[Compare methods and settings](papers/efficient-generators/README.md) · [Open full-size diagram](assets/figures/Fig6.png)
+[5.1 Efficient AR Predictors](#51-efficient-ar-predictors) · [5.2 Efficient Generation Structures and Conditioning](#52-efficient-generation-structures-and-conditioning) · [5.3 Efficient Visual Representations and Reconstruction](#53-efficient-visual-representations-and-reconstruction) · [5.4 Learned Sampling Acceleration](#54-learned-sampling-acceleration)
+
+### 5.1 Efficient AR Predictors
+
+Routing and early exits determine which parts of the predictor run for each token. Variation across tokens can limit the speedup achieved in a batch.
 
 <details>
-<summary>Show 80 papers</summary>
+<summary><strong>16 papers</strong> · §5.1</summary>
 
-- [**ACDiT: Interpolating Autoregressive Conditional Modeling and Diffusion Transformer**](https://arxiv.org/pdf/2412.07720) (TMLR, 2026).
-- [**Autoregression with Self-Token Prediction**](https://raw.githubusercontent.com/mlresearch/v306/main/assets/chen26du/chen26du.pdf) (ICML, 2026).
-- [**Autoregressive Image Generation with Frequency Progression**](https://arxiv.org/pdf/2503.05305) (TMLR, 2026).
-- [**Autoregressive Image Generation with Linear Complexity: A Spatial-Aware Decay Perspective**](https://arxiv.org/pdf/2507.01652v2) (arXiv preprint, 2026).
-- [**Autoregressive Image Generation with Masked Bit Modeling**](https://raw.githubusercontent.com/mlresearch/v306/main/assets/yu26z/yu26z.pdf) (ICML, 2026).
-- [**Autoregressive Image Generation with Randomized Parallel Decoding**](https://proceedings.iclr.cc/paper_files/paper/2026/file/267852def1fd0db257622892c7e3be2a-Paper-Conference.pdf) (ICLR, 2026).
-- [**BitDance: Scaling Autoregressive Generative Models with Binary Tokens**](https://arxiv.org/pdf/2602.14041) (NeurIPS, 2026, to appear).
-- [**CaTok: Taming Mean Flows for One-Dimensional Causal Image Tokenization**](https://openaccess.thecvf.com/content/CVPR2026/papers/Chen_CaTok_Taming_Mean_Flows_for_One-Dimensional_Causal_Image_Tokenization_CVPR_2026_paper.pdf) (CVPR, 2026).
-- [**Decoupled Scale-Wise Autoregressive Modeling for Visual Generation**](https://arxiv.org/pdf/2411.10433) (CVPR Findings, 2026).
-- [**Drift-AR: Single-Step Visual Autoregressive Generation via Anti-Symmetric Drifting**](https://arxiv.org/pdf/2603.28049) (ECCV, 2026).
-- [**Dynamic Mixture-of-Experts for Visual Autoregressive Model**](https://arxiv.org/pdf/2510.08629) (ICLR DeLTa Workshop, 2026).
-- [**DynamicVAR: Multimodal-Routing-Based Adaptive Visual Autoregressive Image Generation**](https://link.springer.com/content/pdf/10.1007/978-981-92-3378-6_16.pdf) (ICIC 2026, proceedings 2027).
-- [**End-to-End Autoregressive Image Generation with 1D Semantic Tokenizer**](https://raw.githubusercontent.com/mlresearch/v306/main/assets/chu26b/chu26b.pdf) (ICML, 2026).
-- [**EVAR: Edge Visual Autoregressive Models via Principled Pruning**](https://link.springer.com/content/pdf/10.1007/978-3-032-37086-0_31.pdf) (ECCV, 2026).
-- [**FARMER: Flow AutoRegressive Transformer over Pixels**](https://openaccess.thecvf.com/content/CVPR2026/papers/Zheng_FARMER_Flow_AutoRegressive_Transformer_over_Pixels_CVPR_2026_paper.pdf) (CVPR, 2026).
-- [**FlashAR: Efficient Post-Training Acceleration for Autoregressive Image Generation**](https://arxiv.org/pdf/2605.09430) (arXiv preprint, 2026).
-- [**G-STAR: Group-Scaled Token Capacity for Deeply Compressed Autoregressive Generation**](https://arxiv.org/pdf/2611.13004) (arXiv preprint, 2026).
-- [**LacTokGen: Latent Consistency Tokenizer for 1024-pixel Image Generation by 256 Tokens**](https://openaccess.thecvf.com/content/CVPR2026/papers/Xie_LacTokGen_Latent_Consistency_Tokenizer_for_1024-pixel_Image_Generation_by_256_CVPR_2026_paper.pdf) (CVPR, 2026).
-- [**Learning to Expand Images for Efficient Visual Autoregressive Modeling**](https://arxiv.org/pdf/2511.15499v1) (ACM MM, 2026).
-- [**LINA: Linear Autoregressive Image Generative Models with Continuous Tokens**](https://arxiv.org/pdf/2601.22630) (arXiv preprint, 2026).
-- [**Locality-aware Parallel Decoding for Efficient Autoregressive Image Generation**](https://arxiv.org/pdf/2507.01957v2) (ICLR, 2026).
-- [**MADFormer: Mixed Autoregressive and Diffusion Transformers for Continuous Image Generation**](https://proceedings.iclr.cc/paper_files/paper/2026/file/7cdf000d22c6cda21f3cbd7467aaf26f-Paper-Conference.pdf) (ICLR, 2026).
-- [**Markovian Scale Prediction: A New Era of Visual Autoregressive Generation**](https://openaccess.thecvf.com/content/CVPR2026/papers/Zhang_Markovian_Scale_Prediction_A_New_Era_of_Visual_Autoregressive_Generation_CVPR_2026_paper.pdf) (CVPR, 2026).
-- [**Masked Auto-Regressive Variational Acceleration: Fast Inference Makes Practical Reinforcement Learning**](https://openaccess.thecvf.com/content/CVPR2026/papers/Gu_Masked_Auto-Regressive_Variational_Acceleration_Fast_Inference_Makes_Practical_Reinforcement_Learning_CVPR_2026_paper.pdf) (CVPR, 2026).
-- [**MVAR: Visual Autoregressive Modeling with Scale and Spatial Markovian Conditioning**](https://proceedings.iclr.cc/paper_files/paper/2026/file/37c6d0bc4d2917dcbea693b18504bd87-Paper-Conference.pdf) (ICLR, 2026).
-- [**OmniMamba: Efficient and Unified Multimodal Understanding and Generation via State Space Models**](https://link.springer.com/content/pdf/10.1007/978-3-032-37419-6_6.pdf) (ECCV, 2026).
-- [**Prism-MoE: Efficient Dense-to-MoE Conversion for Visual Autoregressive Generation**](https://raw.githubusercontent.com/mlresearch/v306/main/assets/li26gy/li26gy.pdf) (ICML, 2026).
-- [**Progressive Checkerboards for Autoregressive Multiscale Image Generation**](https://arxiv.org/pdf/2602.03811) (TMLR, 2026).
-- [**Progressive Supernet Training for Efficient Visual Autoregressive Modeling**](https://arxiv.org/pdf/2511.16546) (CVPR, 2026).
-- [**Towards Sequence Modeling Alignment between Tokenizer and Autoregressive Model**](https://proceedings.iclr.cc/paper_files/paper/2026/file/d649dd586dba64672a96beff24178125-Paper-Conference.pdf) (ICLR, 2026).
-- [**UniCompress: Token Compression for Unified Vision-Language Understanding and Generation**](https://openaccess.thecvf.com/content/CVPR2026/papers/Wang_UniCompress_Token_Compression_for_Unified_Vision-Language_Understanding_and_Generation_CVPR_2026_paper.pdf) (CVPR, 2026).
-- [**Unified Multimodal Autoregressive Modeling with Shared Context—Visual Tokenizer is Key to Unification**](https://raw.githubusercontent.com/mlresearch/v306/main/assets/peng26k/peng26k.pdf) (ICML, 2026).
-- [**VibeToken: Scaling 1D Image Tokenizers and Autoregressive Models for Dynamic Resolution Generations**](https://openaccess.thecvf.com/content/CVPR2026/papers/Patel_VibeToken_Scaling_1D_Image_Tokenizers_and_Autoregressive_Models_for_Dynamic_CVPR_2026_paper.pdf) (CVPR, 2026).
-- [**Visual Implicit Autoregressive Modeling**](https://raw.githubusercontent.com/mlresearch/v306/main/assets/jiang26ah/jiang26ah.pdf) (ICML, 2026).
-- [**"Principal Components" Enable A New Language of Images**](https://openaccess.thecvf.com/content/ICCV2025/papers/Wen_Principal_Components_Enable_A_New_Language_of_Images_ICCV_2025_paper.pdf) (ICCV, 2025).
-- [**ActVAR: Activating Mixtures of Weights and Tokens for Efficient Visual Autoregressive Generation**](https://arxiv.org/pdf/2511.12893) (arXiv preprint, 2025).
-- [**ARINAR: Bi-Level Autoregressive Feature-by-Feature Generative Models**](https://arxiv.org/pdf/2503.02883) (arXiv preprint, 2025).
-- [**Beyond Next-Token: Next-X Prediction for Autoregressive Visual Generation**](https://openaccess.thecvf.com/content/ICCV2025/papers/Ren_Beyond_Next-Token_Next-X_Prediction_for_Autoregressive_Visual_Generation_ICCV_2025_paper.pdf) (ICCV, 2025).
-- [**Bridging Continuous and Discrete Tokens for Autoregressive Visual Generation**](https://openaccess.thecvf.com/content/ICCV2025/papers/Wang_Bridging_Continuous_and_Discrete_Tokens_for_Autoregressive_Visual_Generation_ICCV_2025_paper.pdf) (ICCV, 2025).
-- [**Collaborative Decoding Makes Visual Auto-Regressive Modeling Efficient**](https://openaccess.thecvf.com/content/CVPR2025/papers/Chen_Collaborative_Decoding_Makes_Visual_Auto-Regressive_Modeling_Efficient_CVPR_2025_paper.pdf) (CVPR, 2025).
-- [**Continuous Visual Autoregressive Generation via Score Maximization**](https://raw.githubusercontent.com/mlresearch/v267/main/assets/shao25b/shao25b.pdf) (ICML, 2025).
-- [**D2C: Unlocking the Potential of Continuous Autoregressive Image Generation with Discrete Tokens**](https://arxiv.org/pdf/2503.17155) (arXiv preprint, 2025).
-- [**DC-AR: Efficient Masked Autoregressive Image Generation with Deep Compression Hybrid Tokenizer**](https://openaccess.thecvf.com/content/ICCV2025/papers/Wu_DC-AR_Efficient_Masked_Autoregressive_Image_Generation_with_Deep_Compression_Hybrid_ICCV_2025_paper.pdf) (ICCV, 2025).
-- [**Democratizing Text-to-Image Masked Generative Models with Compact Text-Aware One-Dimensional Tokens**](https://openaccess.thecvf.com/content/ICCV2025/papers/Kim_Democratizing_Text-to-Image_Masked_Generative_Models_with_Compact_Text-Aware_One-Dimensional_Tokens_ICCV_2025_paper.pdf) (ICCV, 2025).
-- [**DetailFlow: 1D Coarse-to-Fine Autoregressive Image Generation via Next-Detail Prediction**](https://arxiv.org/pdf/2505.21473) (arXiv preprint, 2025).
-- [**Distilled Decoding 1: One-step Sampling of Image Auto-regressive Models with Flow Matching**](https://arxiv.org/pdf/2412.17153v3) (ICLR, 2025).
-- [**Distilled Decoding 2: One-step Sampling of Image Auto-regressive Models with Conditional Score Distillation**](https://proceedings.neurips.cc/paper_files/paper/2025/file/085f2a21d3f0cef1585fceaa6dacdc15-Paper-Conference.pdf) (NeurIPS, 2025).
-- [**Fast Autoregressive Models for Continuous Latent Generation**](https://arxiv.org/pdf/2504.18391) (arXiv preprint, 2025).
-- [**FlexTok: Resampling Images into 1D Token Sequences of Flexible Length**](https://raw.githubusercontent.com/mlresearch/v267/main/assets/bachmann25a/bachmann25a.pdf) (ICML, 2025).
-- [**FlexVAR: Flexible Visual Autoregressive Modeling without Residual Prediction**](https://proceedings.neurips.cc/paper_files/paper/2025/file/0d0d75da30e2d81b928d793afe389ad4-Paper-Conference.pdf) (NeurIPS, 2025).
-- [**FreqExit: Enabling Early-Exit Inference for Visual Autoregressive Models via Frequency-Aware Guidance**](https://papers.neurips.cc/paper_files/paper/2025/file/95cb60b65d9f2c0cd78b567ffebde9e6-Paper-Conference.pdf) (NeurIPS, 2025).
-- [**HART: Efficient Visual Generation with Hybrid Autoregressive Transformer**](https://proceedings.iclr.cc/paper_files/paper/2025/file/ab4e1e704c68b0f476c265996f08d283-Paper-Conference.pdf) (ICLR, 2025).
-- [**Hierarchical Masked Autoregressive Models with Low-Resolution Token Pivots**](https://raw.githubusercontent.com/mlresearch/v267/main/assets/zheng25i/zheng25i.pdf) (ICML, 2025).
-- [**HMAR: Efficient Hierarchical Masked Auto-Regressive Image Generation**](https://openaccess.thecvf.com/content/CVPR2025/papers/Kumbong_HMAR_Efficient_Hierarchical_Masked_Auto-Regressive_Image_Generation_CVPR_2025_paper.pdf) (CVPR, 2025).
-- [**ImageFolder: Autoregressive Image Generation with Folded Tokens**](https://proceedings.iclr.cc/paper_files/paper/2025/file/82519a9d318f39096ea507615c61c340-Paper-Conference.pdf) (ICLR, 2025).
-- [**Infinity: Scaling Bitwise AutoRegressive Modeling for High-Resolution Image Synthesis**](https://openaccess.thecvf.com/content/CVPR2025/papers/Han_Infinity_Scaling_Bitwise_AutoRegressive_Modeling_for_High-Resolution_Image_Synthesis_CVPR_2025_paper.pdf) (CVPR, 2025).
-- [**MergeVQ: A Unified Framework for Visual Generation and Representation with Disentangled Token Merging and Quantization**](https://arxiv.org/pdf/2504.00999) (CVPR, 2025).
-- [**Neighboring Autoregressive Modeling for Efficient Visual Generation**](https://openaccess.thecvf.com/content/ICCV2025/papers/He_Neighboring_Autoregressive_Modeling_for_Efficient_Visual_Generation_ICCV_2025_paper.pdf) (ICCV, 2025).
-- [**NFIG: Multi-Scale Autoregressive Image Generation via Frequency Ordering**](https://proceedings.neurips.cc/paper_files/paper/2025/file/24aa1508f9bdb2c2894c00963ce39f18-Paper-Conference.pdf) (NeurIPS, 2025).
-- [**Numerical Pruning for Efficient Autoregressive Models**](https://arxiv.org/pdf/2412.12441) (AAAI, 2025).
-- [**Parallelized Autoregressive Visual Generation**](https://openaccess.thecvf.com/content/CVPR2025/papers/Wang_Parallelized_Autoregressive_Visual_Generation_CVPR_2025_paper.pdf) (CVPR, 2025).
-- [**RandAR: Decoder-only Autoregressive Visual Generation in Random Orders**](https://openaccess.thecvf.com/content/CVPR2025/papers/Pang_RandAR_Decoder-only_Autoregressive_Visual_Generation_in_Random_Orders_CVPR_2025_paper.pdf) (CVPR, 2025).
-- [**Scalable Autoregressive Image Generation with Mamba**](https://arxiv.org/pdf/2408.12245v5) (arXiv preprint, 2025).
-- [**Spectral Image Tokenizer**](https://openaccess.thecvf.com/content/ICCV2025/papers/Esteves_Spectral_Image_Tokenizer_ICCV_2025_paper.pdf) (ICCV, 2025).
-- [**SpectralAR: Spectral Autoregressive Visual Generation**](https://openaccess.thecvf.com/content/ICCV2025/papers/Huang_SpectralAR_Spectral_Autoregressive_Visual_Generation_ICCV_2025_paper.pdf) (ICCV, 2025).
-- [**Switti: Designing Scale-Wise Transformers for Text-to-Image Synthesis**](https://arxiv.org/pdf/2412.01819v4) (arXiv preprint, 2025).
-- [**Token-Shuffle: Towards High-Resolution Image Generation with Autoregressive Models**](https://arxiv.org/pdf/2504.17789) (arXiv preprint, 2025).
-- [**Vision Foundation Models as Effective Visual Tokenizers for Autoregressive Generation**](https://proceedings.neurips.cc/paper_files/paper/2025/file/5a829e299ebc1c1615ddb09e98fb6ce8-Paper-Conference.pdf) (NeurIPS, 2025).
-- [**When Worse is Better: Navigating the Compression Generation Trade-off In Visual Tokenization**](https://proceedings.neurips.cc/paper_files/paper/2025/file/b6425ecad28e4960cb4a622beb338ffe-Paper-Conference.pdf) (NeurIPS, 2025).
-- [**Customize Your Visual Autoregressive Recipe with Set Autoregressive Modeling**](https://arxiv.org/pdf/2410.10511) (arXiv preprint, 2024).
-- [**E-CAR: Efficient Continuous Autoregressive Image Generation via Multistage Modeling**](https://arxiv.org/pdf/2412.14170v2) (arXiv preprint, 2024).
-- [**Efficient-VQGAN: Towards High-Resolution Image Generation with Efficient Vision Transformers**](https://openaccess.thecvf.com/content/ICCV2023/papers/Cao_Efficient-VQGAN_Towards_High-Resolution_Image_Generation_with_Efficient_Vision_Transformers_ICCV_2023_paper.pdf) (ICCV, 2023).
-- [**Not All Image Regions Matter: Masked Vector Quantization for Autoregressive Image Generation**](https://openaccess.thecvf.com/content/CVPR2023/papers/Huang_Not_All_Image_Regions_Matter_Masked_Vector_Quantization_for_Autoregressive_CVPR_2023_paper.pdf) (CVPR, 2023).
-- [**Towards Accurate Image Coding: Improved Autoregressive Image Generation With Dynamic Vector Quantization**](https://openaccess.thecvf.com/content/CVPR2023/papers/Huang_Towards_Accurate_Image_Coding_Improved_Autoregressive_Image_Generation_With_Dynamic_CVPR_2023_paper.pdf) (CVPR, 2023).
-- [**Autoregressive Image Generation Using Residual Quantization**](https://openaccess.thecvf.com/content/CVPR2022/papers/Lee_Autoregressive_Image_Generation_Using_Residual_Quantization_CVPR_2022_paper.pdf) (CVPR, 2022).
-- [**Locally Hierarchical Auto-Regressive Modeling for Image Generation**](https://proceedings.neurips.cc/paper_files/paper/2022/file/67d60c2694f4fecd18fa04d1fa8c0a5c-Paper-Conference.pdf) (NeurIPS, 2022).
-- [**Anytime Sampling for Autoregressive Models via Ordered Autoencoding**](https://arxiv.org/pdf/2102.11495) (ICLR, 2021).
-- [**PixelPyramids: Exact Inference Models from Lossless Image Pyramids**](https://openaccess.thecvf.com/content/ICCV2021/papers/Mahajan_PixelPyramids_Exact_Inference_Models_From_Lossless_Image_Pyramids_ICCV_2021_paper.pdf) (ICCV, 2021).
-- [**Axial Attention in Multidimensional Transformers**](https://arxiv.org/pdf/1912.12180) (arXiv preprint, 2019).
-- [**Parallel Multiscale Autoregressive Density Estimation**](https://proceedings.mlr.press/v70/reed17a/reed17a.pdf) (ICML, 2017).
+| Paper and generation paradigm | Acceleration mechanism | Requirements | Limitations and evaluation conditions |
+|---|---|---|---|
+| **ActVAR** · Scale-wise<br>[ActVAR: Activating Mixtures of Weights and Tokens for Efficient Visual Autoregressive Generation](https://arxiv.org/pdf/2511.12893) (arXiv preprint, 2025). | **Expert and token computation**<br>Uses token-specific expert routing and gated token selection, with feature reconstruction for skipped tokens. Reported savings concern FLOPs. | Train selectors and distill FFNs | Reported scope · Reported FLOP savings do not establish latency gains. |
+| **AiM** · Token-wise<br>[Scalable Autoregressive Image Generation with Mamba](https://arxiv.org/pdf/2408.12245v5) (arXiv preprint, 2025). | **Sequence mixing**<br>Uses a Mamba-based image predictor with linear sequence processing and recurrent generation. | Train state-space decoder | Consideration · Linear scaling alone does not establish sampling latency. |
+| **Axial attention** · Axis-wise<br>[Axial Attention in Multidimensional Transformers](https://arxiv.org/pdf/1912.12180) (arXiv preprint, 2019). | **Dense spatial attention**<br>Factorizes attention across image axes and supports semi-parallel autoregressive sampling. | Attention along individual image axes | Consideration · Multiple axis passes still incur sequential work. |
+| **CoDe** · Scale-wise<br>[Collaborative Decoding Makes Visual Auto-Regressive Modeling Efficient](https://openaccess.thecvf.com/content/CVPR2025/papers/Chen_Collaborative_Decoding_Makes_Visual_Auto-Regressive_Modeling_Efficient_CVPR_2025_paper.pdf) (CVPR, 2025). | **Fine-scale predictor capacity**<br>Uses a larger predictor for coarse scales and a smaller one for refinement. | Two VAR predictors with optional scale-specific fine-tuning | Consideration · Switching predictors requires both models and compatible scale interfaces. |
+| **Dynamic MoE-VAR** · Scale-wise<br>[Dynamic Mixture-of-Experts for Visual Autoregressive Model](https://arxiv.org/pdf/2510.08629) (ICLR DeLTa Workshop, 2026). | **Active FFN experts**<br>Uses token-dependent expert routing with scale-dependent thresholds to reduce active feed-forward computation in VAR. | Fine-tune for sparsity and fit a norm predictor | Consideration · Uneven routing can reduce hardware utilization. |
+| **Efficient-VQGAN** · Block-wise<br>[Efficient-VQGAN: Towards High-Resolution Image Generation with Efficient Vision Transformers](https://openaccess.thecvf.com/content/ICCV2023/papers/Cao_Efficient-VQGAN_Towards_High-Resolution_Image_Generation_with_Efficient_Vision_Transformers_ICCV_2023_paper.pdf) (ICCV, 2023). | **Block prediction rounds**<br>Combines global and local prediction with block-wise autoregressive generation to reduce sequential sampling work. | Global and local predictors | Consideration · Within-block predictions depend on shared context. |
+| **EVAR** · Scale-wise<br>[EVAR: Edge Visual Autoregressive Models via Principled Pruning](https://link.springer.com/content/pdf/10.1007/978-3-032-37086-0_31.pdf) (ECCV, 2026). | **Predictor width**<br>Structured pruning with scale-aware compensation and distillation. | Calibrate by scale and distill progressively | Consideration · Distillation adds preparation cost and recovery varies by scale. |
+| **FreqExit** · Scale-wise<br>[FreqExit: Enabling Early-Exit Inference for Visual Autoregressive Models via Frequency-Aware Guidance](https://papers.neurips.cc/paper_files/paper/2025/file/95cb60b65d9f2c0cd78b567ffebde9e6-Paper-Conference.pdf) (NeurIPS, 2025). | **Executed predictor layers**<br>Uses frequency-aware training to make an intermediate prediction and skip later layers when the exit criterion is met. | Fine-tune with layer dropout and intermediate losses | Consideration · Exit depth varies with the prediction. Early outputs need training. |
+| **LASADGen** · Token-wise<br>[Autoregressive Image Generation with Linear Complexity: A Spatial-Aware Decay Perspective](https://arxiv.org/pdf/2507.01652v2) (arXiv preprint, 2026). | **Pairwise attention**<br>Uses recurrent linear attention with spatially aware decay for autoregressive image generation. | Train spatially weighted predictor | Consideration · Spatial decay changes the influence of distant context. |
+| **LINA** · Masked<br>[LINA: Linear Autoregressive Image Generative Models with Continuous Tokens](https://arxiv.org/pdf/2601.22630) (arXiv preprint, 2026). | **Global attention cost**<br>Combines linear attention with local convolutions and bidirectional KV gating for continuous-token prediction. Reported savings concern attention FLOPs. | Train linear attention generator | Consideration · Local convolutions and gating still contribute to runtime. |
+| **M-VAR** · Scale-wise<br>[Decoupled Scale-Wise Autoregressive Modeling for Visual Generation](https://arxiv.org/pdf/2411.10433) (CVPR Findings, 2026). | **Cross-scale attention**<br>Decouples bidirectional within-scale spatial attention from cross-scale conditioning through a linear-complexity Mamba module. | Train decoupled predictor | Consideration · Within-scale spatial attention remains. |
+| **Num. Pruning** · Token-wise<br>[Numerical Pruning for Efficient Autoregressive Models](https://arxiv.org/pdf/2412.12441) (AAAI, 2025). | **Attention heads and FFN channels**<br>Numerical-score structured pruning. | Calibrate retained weights with Newton updates | Consideration · Structural pruning changes the predictor and requires weight recovery. |
+| **OmniMamba** · Token-wise<br>[OmniMamba: Efficient and Unified Multimodal Understanding and Generation via State Space Models](https://link.springer.com/content/pdf/10.1007/978-3-032-37419-6_6.pdf) (ECCV, 2026). | **Long-sequence mixing**<br>Uses a state-space autoregressive predictor with measured image-generation timing. Headline long-sequence gains concern text output. | Two-stage training with LoRA | Reported scope · Text throughput does not establish image-generation speed. |
+| **Prism-MoE** · Token-wise / Scale-wise<br>[Prism-MoE: Efficient Dense-to-MoE Conversion for Visual Autoregressive Generation](https://raw.githubusercontent.com/mlresearch/v306/main/assets/li26gy/li26gy.pdf) (ICML, 2026). | **Active expert computation**<br>Dense-to-MoE conversion with sparse expert activation. | Initialize from dense trajectories and fine-tune | Consideration · Expert storage and routing remain even with sparse activation. |
+| **VARiant** · Scale-wise<br>[Progressive Supernet Training for Efficient Visual Autoregressive Modeling](https://arxiv.org/pdf/2511.16546) (CVPR, 2026). | **Depth at later scales**<br>Progressive supernet training permits scale-dependent subnet execution. | Progressively train a supernet | Consideration · Fine-scale subnets have less capacity for detail. |
+| **VIAR** · Scale-wise<br>[Visual Implicit Autoregressive Modeling](https://raw.githubusercontent.com/mlresearch/v306/main/assets/jiang26ah/jiang26ah.pdf) (ICML, 2026). | **Repeated predictor computation**<br>Implicit equilibrium layer with variable inference iterations. | Train with Jacobian-free updates | Consideration · Fewer equilibrium iterations may leave a larger residual. |
 
 </details>
 
-[↑ Contents](#contents)
+[↑ Back to taxonomy](#taxonomy-of-acceleration-methods)
 
-## Scope and selection
+### 5.2 Efficient Generation Structures and Conditioning
 
-The survey used targeted searches for autoregressive image generation paired with terms such as speculative decoding, feature caching and visual token compression. Citation tracing identified related studies. This collection includes cited papers that describe how a method reduces inference work or memory use for image generation. Training savings or reconstruction quality alone do not qualify.
+The prediction order determines which tokens supply context and which features can be reused.
 
-FastVAR illustrates how the grouping works. Its main entry covers token pruning within a scale (§4.2). A second entry describes scale skipping in its Infinity configuration (§3.2).
+<details>
+<summary><strong>25 papers</strong> · §5.2</summary>
 
-Token-wise models predict successive tokens. Scale-wise models condition finer scales on coarser ones. Masked models fill unresolved positions in groups. The comparison pages identify additional structures and configurations that span more than one family.
+| Paper and generation paradigm | Acceleration mechanism | Requirements | Limitations and evaluation conditions |
+|---|---|---|---|
+| **ACDiT** · Block-wise<br>[ACDiT: Interpolating Autoregressive Conditional Modeling and Diffusion Transformer](https://arxiv.org/pdf/2412.07720) (TMLR, 2026). | **Context recomputation**<br>Caches completed blocks under block-causal attention and samples within each block by diffusion. | Diffusion within each block | Consideration · Each new block still requires diffusion sampling. |
+| **ARPG** · Random-order grouped AR<br>[Autoregressive Image Generation with Randomized Parallel Decoding](https://proceedings.iclr.cc/paper_files/paper/2026/file/267852def1fd0db257622892c7e3be2a-Paper-Conference.pdf) (ICLR, 2026). | **Sequential position updates**<br>Decouples position guidance and content prediction for grouped decoding. | Train with randomized causal masking | Consideration · Position guidance cannot supply missing group values. |
+| **DetailFlow** · Coarse-to-fine sequence AR<br>[DetailFlow: 1D Coarse-to-Fine Autoregressive Image Generation via Next-Detail Prediction](https://arxiv.org/pdf/2505.21473) (arXiv preprint, 2025). | **Detail prediction stages**<br>Organizes tokens from coarse semantic structure to finer details and uses parallel self-correction during autoregressive generation. | Train on coarse-to-fine token sequences | Consideration · Self-correction adds work to coarse-to-fine prediction. |
+| **E-CAR** · Scale-wise<br>[E-CAR: Efficient Continuous Autoregressive Image Generation via Multistage Modeling](https://arxiv.org/pdf/2412.14170v2) (arXiv preprint, 2024). | **High-resolution flow updates**<br>Distributes a continuous flow trajectory across increasing resolutions, limiting high-resolution denoising work. | Flow updates across resolutions | Consideration · Coarse-scale updates still contribute to total sampling cost. |
+| **EAR** · Grouped token-wise<br>[Learning to Expand Images for Efficient Visual Autoregressive Modeling](https://arxiv.org/pdf/2511.15499v1) (ACM MM, 2026). | **Sequential spatial expansion**<br>Spiral expansion with length-adaptive parallel decoding. | Train on spiral sequences with mask queries | Consideration · The usable group size depends on the current spiral frontier. |
+| **FlashAR** · Grouped token-wise<br>[FlashAR: Efficient Post-Training Acceleration for Autoregressive Image Generation](https://arxiv.org/pdf/2605.09430) (arXiv preprint, 2026). | **Serial raster steps**<br>Adapts a pretrained raster-order generator for parallel horizontal and vertical prediction using an intermediate vertical branch and learned fusion. | Adapt raster model in two training stages | Consideration · Parallel prediction requires adapting the raster generator. |
+| **FlexVAR** · Scale-wise<br>[FlexVAR: Flexible Visual Autoregressive Modeling without Residual Prediction](https://proceedings.neurips.cc/paper_files/paper/2025/file/0d0d75da30e2d81b928d793afe389ad4-Paper-Conference.pdf) (NeurIPS, 2025). | **Scale evaluations**<br>Ground-truth scale prediction supports variable inference-stage budgets. | Variable stage budget | Consideration · A shorter schedule changes the intermediate resolutions predicted. |
+| **Hi-MAR** · Masked<br>[Hierarchical Masked Autoregressive Models with Low-Resolution Token Pivots](https://raw.githubusercontent.com/mlresearch/v267/main/assets/zheng25i/zheng25i.pdf) (ICML, 2025). | **High-resolution prediction rounds**<br>Low-resolution pivots condition later high-resolution groups. | Train hierarchical masked predictor | Consideration · Later groups depend on the accuracy of low-resolution pivots. |
+| **HMAR** · Masked<br>[HMAR: Efficient Hierarchical Masked Auto-Regressive Image Generation](https://openaccess.thecvf.com/content/CVPR2025/papers/Kumbong_HMAR_Efficient_Hierarchical_Masked_Auto-Regressive_Image_Generation_CVPR_2025_paper.pdf) (CVPR, 2025). | **Attention and generation rounds**<br>Hierarchical ordering and IO-aware block-sparse attention kernels. | Train hierarchical masked predictor | Consideration · Sparse execution depends on compatible block kernels. |
+| **HQ-Transformer** · Hierarchical<br>[Locally Hierarchical Auto-Regressive Modeling for Image Generation](https://proceedings.neurips.cc/paper_files/paper/2022/file/67d60c2694f4fecd18fa04d1fa8c0a5c-Paper-Conference.pdf) (NeurIPS, 2022). | **Fine-code prediction rounds**<br>Models local code pyramids and samples fine-code groups in parallel after their coarse code is generated. | Coarse codes condition local fine codes | Consideration · Errors in coarse codes propagate to local groups. |
+| **LPD** · Grouped token-wise<br>[Locality-aware Parallel Decoding for Efficient Autoregressive Image Generation](https://arxiv.org/pdf/2507.01957v2) (ICLR, 2026). | **Sequential prediction rounds**<br>Position query tokens and locality-aware parallel generation order. | Train with interleaved queries and token inputs | Consideration · Query tokens add computation at every group. |
+| **MADFormer** · Continuous block AR<br>[MADFormer: Mixed Autoregressive and Diffusion Transformers for Continuous Image Generation](https://proceedings.iclr.cc/paper_files/paper/2026/file/7cdf000d22c6cda21f3cbd7467aaf26f-Paper-Conference.pdf) (ICLR, 2026). | **Repeated conditioning layers**<br>Allocates AR conditioning layers and iterative diffusion layers. | Train mixed AR and diffusion transformer | Consideration · Iterative diffusion layers remain inside each block. |
+| **Markov-VAR** · Scale-wise<br>[Markovian Scale Prediction: A New Era of Visual Autoregressive Generation](https://openaccess.thecvf.com/content/CVPR2026/papers/Zhang_Markovian_Scale_Prediction_A_New_Era_of_Visual_Autoregressive_Generation_CVPR_2026_paper.pdf) (CVPR, 2026). | **Stored scale history**<br>Compressed history state and limited scale context. | Train next-state predictor | Consideration · A compressed state may discard earlier detail. |
+| **MVAR** · Scale-wise<br>[MVAR: Visual Autoregressive Modeling with Scale and Spatial Markovian Conditioning](https://proceedings.iclr.cc/paper_files/paper/2026/file/37c6d0bc4d2917dcbea693b18504bd87-Paper-Conference.pdf) (ICLR, 2026). | **Cross-scale context**<br>Restricts conditioning to adjacent scales and local neighborhoods. | Train Markov predictor | Consideration · Distant scale information is available only indirectly. |
+| **NAR** · Grouped token-wise<br>[Neighboring Autoregressive Modeling for Efficient Visual Generation](https://openaccess.thecvf.com/content/ICCV2025/papers/He_Neighboring_Autoregressive_Modeling_for_Efficient_Visual_Generation_ICCV_2025_paper.pdf) (ICCV, 2025). | **Spatial expansion steps**<br>Neighbor expansion with dimension-oriented parallel prediction heads. | Train directional heads | Consideration · Neighboring proposals share incomplete context. |
+| **PAR** · Grouped token-wise<br>[Parallelized Autoregressive Visual Generation](https://openaccess.thecvf.com/content/CVPR2025/papers/Wang_Parallelized_Autoregressive_Visual_Generation_CVPR_2025_paper.pdf) (CVPR, 2025). | **Sequential spatial groups**<br>Generates spatially distant groups concurrently. | Train region-parallel predictor | Consideration · Distant positions can still share semantic dependencies. |
+| **Parallel multiscale** · Multiscale<br>[Parallel Multiscale Autoregressive Density Estimation](https://proceedings.mlr.press/v70/reed17a/reed17a.pdf) (ICML, 2017). | **Pixel sampling rounds**<br>Uses a learned multiscale pixel-group factorization for parallel image sampling, changing the original PixelCNN dependencies. | Conditional pixel groups | Consideration · The factorization changes the dependencies modeled within groups. |
+| **PixelPyramids** · Multiscale<br>[PixelPyramids: Exact Inference Models from Lossless Image Pyramids](https://openaccess.thecvf.com/content/ICCV2021/papers/Mahajan_PixelPyramids_Exact_Inference_Models_From_Lossless_Image_Pyramids_ICCV_2021_paper.pdf) (ICCV, 2021). | **Serial pixel prediction**<br>Uses lossless image pyramids and local conditional dependencies to parallelize block-autoregressive pixel generation. | Lossless image pyramid | Consideration · Local conditioning limits access to distant fine detail. |
+| **Progressive checkerboards** · Multiscale<br>[Progressive Checkerboards for Autoregressive Multiscale Image Generation](https://arxiv.org/pdf/2602.03811) (TMLR, 2026). | **Within-scale sampling rounds**<br>Combines cross-scale conditioning with progressive checkerboard groups to reduce sequential sampling rounds. | Checkerboard groups within scales | Consideration · Checkerboard groups still execute in sequence. |
+| **RandAR** · Token-wise<br>[RandAR: Decoder-only Autoregressive Visual Generation in Random Orders](https://openaccess.thecvf.com/content/CVPR2025/papers/Pang_RandAR_Decoder-only_Autoregressive_Visual_Generation_in_Random_Orders_CVPR_2025_paper.pdf) (CVPR, 2025). | **Sequential token prediction**<br>Position instruction tokens enable parallel decoding. | Train on permuted sequences | Consideration · Position instructions add tokens to the sequence. |
+| **SAR** · Grouped token-wise<br>[Autoregression with Self-Token Prediction](https://raw.githubusercontent.com/mlresearch/v306/main/assets/chen26du/chen26du.pdf) (ICML, 2026). | **Sequential token groups**<br>Self-token prediction generates flexible token groups per step. | Train self-token predictor | Consideration · Larger groups leave more dependencies unresolved. |
+| **Set AR** · Masked<br>[Customize Your Visual Autoregressive Recipe with Set Autoregressive Modeling](https://arxiv.org/pdf/2410.10511) (arXiv preprint, 2024). | **Number of predicted sets**<br>Predicts sets of image tokens conditioned on completed sets, allowing flexible group sizes and fewer sequential generation stages. | Train a fully masked transformer | Consideration · Each set can condition only on completed sets. |
+| **Switti** · Scale-wise<br>[Switti: Designing Scale-Wise Transformers for Text-to-Image Synthesis](https://arxiv.org/pdf/2412.01819v4) (arXiv preprint, 2025). | **Scale context and guidance**<br>Conditions each scale on the preceding token map and omits selected unconditional guidance evaluations during refinement. | Train the Switti generator | Consideration · Guidance omission applies to selected refinement scales. |
+| **Token-Shuffle** · Grouped token-wise<br>[Token-Shuffle: Towards High-Resolution Image Generation with Autoregressive Models](https://arxiv.org/pdf/2504.17789) (arXiv preprint, 2025). | **Transformer sequence length**<br>Merges neighboring token embeddings along the channel dimension to shorten the Transformer sequence, then restores spatial positions with token-unshuffle. | Train multimodal model with packed visual inputs | Consideration · Channel expansion changes the cost of each retained position. |
+| **xAR** · Continuous grouped AR<br>[Beyond Next-Token: Next-X Prediction for Autoregressive Visual Generation](https://openaccess.thecvf.com/content/ICCV2025/papers/Ren_Beyond_Next-Token_Next-X_Prediction_for_Autoregressive_Visual_Generation_ICCV_2025_paper.pdf) (ICCV, 2025). | **Serial entity predictions**<br>Next-X prediction over flexible entities. | Train flow predictor with noisy context | Consideration · Larger entities can increase conditional sampling work. |
 
-Fewer tokens or FLOPs alone cannot establish a latency gain. For timing comparisons, check the hardware, batch size and inclusion of image decoding.
+</details>
+
+[↑ Back to taxonomy](#taxonomy-of-acceleration-methods)
+
+### 5.3 Efficient Visual Representations and Reconstruction
+
+Shorter token sequences reduce the number of predictions, but a more expensive image decoder can offset these savings.
+
+Also discussed here · [DetailFlow](#52-efficient-generation-structures-and-conditioning)
+
+<details>
+<summary><strong>31 papers</strong> · §5.3</summary>
+
+| Paper and generation paradigm | Acceleration mechanism | Requirements | Limitations and evaluation conditions |
+|---|---|---|---|
+| **AliTok** · Token-wise<br>[Towards Sequence Modeling Alignment between Tokenizer and Autoregressive Model](https://proceedings.iclr.cc/paper_files/paper/2026/file/d649dd586dba64672a96beff24178125-Paper-Conference.pdf) (ICLR, 2026). | **AR prediction work**<br>Trains a tokenizer with a causal decoder for efficient autoregressive prediction. Throughput comparisons concern separately trained generators. | Train causally decoded tokenizer | Reported scope · Throughput comparisons involve separately trained generators. |
+| **Anytime sampling** · Ordered latents<br>[Anytime Sampling for Autoregressive Models via Ordered Autoencoding](https://arxiv.org/pdf/2102.11495) (ICLR, 2021). | **AR latent dimensions**<br>Orders latent dimensions by reconstruction importance so AR sampling can stop before all codes are generated. | Truncation by reconstruction importance | Consideration · Stopping earlier trades reconstruction detail for fewer predictions. |
+| **BAR** · Token-wise<br>[Autoregressive Image Generation with Masked Bit Modeling](https://raw.githubusercontent.com/mlresearch/v306/main/assets/yu26z/yu26z.pdf) (ICML, 2026). | **Large-vocabulary output scoring**<br>Masked bit modeling supports efficient prediction of large-vocabulary image representations. | Learn binary codes and bit head | Consideration · Masked bit refinement can require multiple passes. |
+| **BitDance** · Token-wise<br>[BitDance: Scaling Autoregressive Generative Models with Binary Tokens](https://arxiv.org/pdf/2602.14041) (NeurIPS, 2026, to appear). | **Sequential patch prediction**<br>Combines binary visual tokens with a diffusion head and next-patch prediction to generate multiple image tokens in parallel. | Train patch predictor and sampler | Consideration · The diffusion head adds within-patch sampling work. |
+| **CaTok** · Compact codes<br>[CaTok: Taming Mean Flows for One-Dimensional Causal Image Tokenization](https://openaccess.thecvf.com/content/CVPR2026/papers/Chen_CaTok_Taming_Mean_Flows_for_One-Dimensional_Causal_Image_Tokenization_CVPR_2026_paper.pdf) (CVPR, 2026). | **Reconstruction iterations**<br>Reconstructs images from compact autoregressive codes with a one-step MeanFlow decoder. | One-step MeanFlow decoder | Consideration · One-step decoding still requires the preceding AR sequence. |
+| **Continuous TiTok** · Masked<br>[Democratizing Text-to-Image Masked Generative Models with Compact Text-Aware One-Dimensional Tokens](https://openaccess.thecvf.com/content/ICCV2025/papers/Kim_Democratizing_Text-to-Image_Masked_Generative_Models_with_Compact_Text-Aware_One-Dimensional_Tokens_ICCV_2025_paper.pdf) (ICCV, 2025). | **MAR latent positions**<br>Its continuous TiTok configuration replaces MAR image latents with a shorter one-dimensional representation, with generator throughput measured on a single A100. | Train text-conditioned tokenizer and generator | Consideration · Results depend on the continuous tokenizer and MAR configuration. |
+| **CRT** · Token-wise<br>[When Worse is Better: Navigating the Compression Generation Trade-off In Visual Tokenization](https://proceedings.neurips.cc/paper_files/paper/2025/file/b6425ecad28e4960cb4a622beb338ffe-Paper-Conference.pdf) (NeurIPS, 2025). | **Required token and model capacity**<br>Regularizes tokenization with an autoregressive prediction objective, enabling comparable generation quality with fewer tokens and a smaller predictor. | Train with AR regularization | Reported scope · The reduced-budget result includes additional tokenizer changes. |
+| **D2C** · Hybrid<br>[D2C: Unlocking the Potential of Continuous Autoregressive Image Generation with Discrete Tokens](https://arxiv.org/pdf/2503.17155) (arXiv preprint, 2025). | **Continuous generation work**<br>Uses a compact discrete autoregressive prior to condition a continuous generator, reducing the work of continuous image generation. | Discrete prior and continuous generator | Consideration · Both the discrete prior and continuous generator run at inference. |
+| **DC-AR** · Masked<br>[DC-AR: Efficient Masked Autoregressive Image Generation with Deep Compression Hybrid Tokenizer](https://openaccess.thecvf.com/content/ICCV2025/papers/Wu_DC-AR_Efficient_Masked_Autoregressive_Image_Generation_with_Deep_Compression_Hybrid_ICCV_2025_paper.pdf) (ICCV, 2025). | **Spatial latent positions**<br>Deep-compression hybrid tokenizer reduces spatial sequence burden. | Hybrid tokenizer | Consideration · Hybrid reconstruction adds work beyond token prediction. |
+| **DQ-VAE** · Token-wise<br>[Towards Accurate Image Coding: Improved Autoregressive Image Generation With Dynamic Vector Quantization](https://openaccess.thecvf.com/content/CVPR2023/papers/Huang_Towards_Accurate_Image_Coding_Improved_Autoregressive_Image_Generation_With_Dynamic_CVPR_2023_paper.pdf) (CVPR, 2023). | **Tokens per region**<br>Allocates variable-length codes across image regions and predicts their positions and contents to reduce autoregressive sampling cost. | Train dynamic quantizer and prior | Consideration · Variable lengths complicate batching and require position coding. |
+| **DynamicVAR** · Hybrid<br>[DynamicVAR: Multimodal-Routing-Based Adaptive Visual Autoregressive Image Generation](https://link.springer.com/content/pdf/10.1007/978-981-92-3378-6_16.pdf) (ICIC 2026, proceedings 2027). | **Representation-specific computation**<br>Routes generation through discrete, hybrid or continuous representation paths to reduce inference cost relative to a fixed-path configuration. | Route between discrete and continuous paths | Consideration · The mix of selected paths determines runtime. |
+| **FARMER** · Token-wise<br>[FARMER: Flow AutoRegressive Transformer over Pixels](https://openaccess.thecvf.com/content/CVPR2026/papers/Zheng_FARMER_Flow_AutoRegressive_Transformer_over_Pixels_CVPR_2026_paper.pdf) (CVPR, 2026). | **Sequential pixel-space generation**<br>Self-supervised dimension reduction reduces sequential sampling burden. | Distill reverse reconstruction | Consideration · Reverse reconstruction requires a separately distilled model. |
+| **FlexTok** · Token-wise<br>[FlexTok: Resampling Images into 1D Token Sequences of Flexible Length](https://raw.githubusercontent.com/mlresearch/v267/main/assets/bachmann25a/bachmann25a.pdf) (ICML, 2025). | **AR prefix length**<br>Uses variable-length code prefixes to control autoregressive prediction work, followed by a learned rectified-flow decoder. | Learn ordered codes and train AR prior | Reported scope · Token count excludes the default 25-step decoder. |
+| **Frequency groups** · Grouped<br>[Autoregressive Image Generation with Frequency Progression](https://arxiv.org/pdf/2503.05305) (TMLR, 2026). | **Low-frequency sampling steps**<br>Generates continuous frequency groups progressively and allocates fewer inner diffusion updates to lower-frequency stages. | Diffusion budgets by frequency | Consideration · High-frequency groups still need conditional sampling. |
+| **G-STAR** · Grouped AR<br>[G-STAR: Group-Scaled Token Capacity for Deeply Compressed Autoregressive Generation](https://arxiv.org/pdf/2611.13004) (arXiv preprint, 2026). | **Spatial AR positions**<br>Combines spatially compressed groups of discrete codes with a semi-autoregressive head for efficient prediction within each group. | Train grouped tokenizer and predictor | Consideration · The secondary head still models dependencies inside each group. |
+| **HART** · Scale-wise<br>[HART: Efficient Visual Generation with Hybrid Autoregressive Transformer](https://proceedings.iclr.cc/paper_files/paper/2025/file/ab4e1e704c68b0f476c265996f08d283-Paper-Conference.pdf) (ICLR, 2025). | **Continuous refinement work**<br>Combines discrete autoregressive structure prediction with lightweight continuous residual sampling. Residual sampling adds work relative to discrete-only generation. | Train hybrid tokenizer and generator | Consideration · Continuous residual sampling adds cost over discrete-only synthesis. |
+| **ImageFolder** · Token-wise<br>[ImageFolder: Autoregressive Image Generation with Folded Tokens](https://proceedings.iclr.cc/paper_files/paper/2025/file/82519a9d318f39096ea507615c61c340-Paper-Conference.pdf) (ICLR, 2025). | **Separate token-stream predictions**<br>Folds spatially aligned token streams and predicts paired codes from shared AR states, reducing inference FLOPs with latency close to VAR in the reported configuration. | Train tokenizer and folded-token generator | Consideration · The streams must remain spatially aligned. |
+| **Infinity** · Scale-wise<br>[Infinity: Scaling Bitwise AutoRegressive Modeling for High-Resolution Image Synthesis](https://openaccess.thecvf.com/content/CVPR2025/papers/Han_Infinity_Scaling_Bitwise_AutoRegressive_Modeling_for_High-Resolution_Image_Synthesis_CVPR_2025_paper.pdf) (CVPR, 2025). | **Vocabulary projection**<br>Bitwise prediction avoids a very large categorical classifier. | Bitwise tokenizer and predictor training | Consideration · Bit prediction still requires a sampler for each component. |
+| **LacTokGen** · Discrete codes<br>[LacTokGen: Latent Consistency Tokenizer for 1024-pixel Image Generation by 256 Tokens](https://openaccess.thecvf.com/content/CVPR2026/papers/Xie_LacTokGen_Latent_Consistency_Tokenizer_for_1024-pixel_Image_Generation_by_256_CVPR_2026_paper.pdf) (CVPR, 2026). | **AR codes and reconstruction steps**<br>Compact discrete tokens with latent-consistency decoding. | Latent-consistency decoder | Consideration · Token prediction and consistency decoding both affect latency. |
+| **MergeVQ** · Token-wise<br>[MergeVQ: A Unified Framework for Visual Generation and Representation with Disentangled Token Merging and Quantization](https://arxiv.org/pdf/2504.00999) (CVPR, 2025). | **Token count and duplicate KV entries**<br>Merges redundant visual latents and removes duplicate tokens from the MergeAR KV cache, retaining their positional information. | Merged latents with positional information | Consideration · Merged entries still need positional information. |
+| **MQ-VAE** · Token-wise<br>[Not All Image Regions Matter: Masked Vector Quantization for Autoregressive Image Generation](https://openaccess.thecvf.com/content/CVPR2023/papers/Huang_Not_All_Image_Regions_Matter_Masked_Vector_Quantization_for_Autoregressive_CVPR_2023_paper.pdf) (CVPR, 2023). | **Redundant region codes**<br>Omits redundant region codes, predicts retained codes and positions, and restores dense features before image decoding. | Learn mask and location-aware predictor | Consideration · Position prediction and dense restoration add work. |
+| **NFIG** · Multiscale<br>[NFIG: Multi-Scale Autoregressive Image Generation via Frequency Ordering](https://proceedings.neurips.cc/paper_files/paper/2025/file/24aa1508f9bdb2c2894c00963ce39f18-Paper-Conference.pdf) (NeurIPS, 2025). | **Frequency prediction stages**<br>Organizes multiscale autoregressive generation from low to high frequencies. Reported runtime comparisons also vary model capacity. | Low-to-high frequency order | Reported scope · Reported runtime comparisons also vary predictor capacity. |
+| **RQ-T** · Spatial and depth<br>[Autoregressive Image Generation Using Residual Quantization](https://openaccess.thecvf.com/content/CVPR2022/papers/Lee_Autoregressive_Image_Generation_Using_Residual_Quantization_CVPR_2022_paper.pdf) (CVPR, 2022). | **Spatial grid length**<br>Reduces the spatial code grid through residual quantization and predicts code stacks. Reported sampling times exclude image decoding. | Learn RQ-VAE and depth model | Reported scope · Reported sampling times exclude image decoding. |
+| **Semantic 1D codes** · 1D sequence<br>[End-to-End Autoregressive Image Generation with 1D Semantic Tokenizer](https://raw.githubusercontent.com/mlresearch/v306/main/assets/chu26b/chu26b.pdf) (ICML, 2026). | **Semantic token sequence**<br>Jointly trains a one-dimensional semantic tokenizer and its autoregressive generator, with sampling FLOPs and H100 throughput comparisons. | Jointly train the tokenizer and generator | Consideration · Joint training makes the tokenizer effect hard to isolate. |
+| **Semanticist** · Ordered latents<br>["Principal Components" Enable A New Language of Images](https://openaccess.thecvf.com/content/ICCV2025/papers/Wen_Principal_Components_Enable_A_New_Language_of_Images_ICCV_2025_paper.pdf) (ICCV, 2025). | **Semantic sequence length**<br>Learns an ordered compact semantic representation that supports autoregressive image generation with fewer token predictions. | Learn compact semantic codes | Consideration · Compact codes must retain enough detail for reconstruction. |
+| **Spectral Image Tokenizer** · Multiresolution<br>[Spectral Image Tokenizer](https://openaccess.thecvf.com/content/ICCV2025/papers/Esteves_Spectral_Image_Tokenizer_ICCV_2025_paper.pdf) (ICCV, 2025). | **Multiresolution token processing**<br>Uses spectral image codes for autoregressive generation at multiple resolutions. Reported throughput benefits depend on the requested resolution. | Spectral image codes | Reported scope · Throughput gains depend on output resolution. |
+| **SpectralAR** · Sequential or grouped<br>[SpectralAR: Spectral Autoregressive Visual Generation](https://openaccess.thecvf.com/content/ICCV2025/papers/Huang_SpectralAR_Spectral_Autoregressive_Visual_Generation_ICCV_2025_paper.pdf) (ICCV, 2025). | **Sequential spectral predictions**<br>Uses compact spectral tokens with sequential or grouped prediction. Grouped configurations trade generation time against image quality. | Spectral token sequence | Consideration · Larger spectral groups can change generation quality. |
+| **UniAR** · Token-wise<br>[Unified Multimodal Autoregressive Modeling with Shared Context—Visual Tokenizer is Key to Unification](https://raw.githubusercontent.com/mlresearch/v306/main/assets/peng26k/peng26k.pdf) (ICML, 2026). | **Serial channel prediction**<br>Channel-bitwise prediction reduces serial autoregressive steps. | Train joint representation and decoder | Consideration · Bit-level operations and reconstruction still contribute to cost. |
+| **UniCompress** · Compressed sequence<br>[UniCompress: Token Compression for Unified Vision-Language Understanding and Generation](https://openaccess.thecvf.com/content/CVPR2026/papers/Wang_UniCompress_Token_Compression_for_Unified_Vision-Language_Understanding_and_Generation_CVPR_2026_paper.pdf) (CVPR, 2026). | **Main AR sequence length**<br>Shortens the main autoregressive visual sequence and expands it with a smaller autoregressive decompressor before image decoding. | Smaller AR decompressor | Consideration · The smaller decompressor adds sequential work. |
+| **VibeToken** · Token-wise<br>[VibeToken: Scaling 1D Image Tokenizers and Autoregressive Models for Dynamic Resolution Generations](https://openaccess.thecvf.com/content/CVPR2026/papers/Patel_VibeToken_Scaling_1D_Image_Tokenizers_and_Autoregressive_Models_for_Dynamic_CVPR_2026_paper.pdf) (CVPR, 2026). | **Prediction FLOPs**<br>Uses short resolution-agnostic codes to reduce autoregressive prediction FLOPs. Image reconstruction remains a separate cost. | Train tokenizer and generator | Consideration · The reconstruction decoder adds a separate cost. |
+| **Vision foundation tokenizer** · Adaptive regions<br>[Vision Foundation Models as Effective Visual Tokenizers for Autoregressive Generation](https://proceedings.neurips.cc/paper_files/paper/2025/file/5a829e299ebc1c1615ddb09e98fb6ce8-Paper-Conference.pdf) (NeurIPS, 2025). | **Region token count**<br>Uses region-adaptive quantization of foundation-model features to reduce AR token count and supports generation without classifier-free guidance. | Region-dependent quantization | Consideration · Adaptive allocation and guidance settings both affect runtime. |
+
+</details>
+
+[↑ Back to taxonomy](#taxonomy-of-acceleration-methods)
+
+### 5.4 Learned Sampling Acceleration
+
+A learned sampler can reduce the number of updates within an AR stage. Some approaches replace the entire AR inference procedure with a learned generator.
+
+<details>
+<summary><strong>8 papers</strong> · §5.4</summary>
+
+| Paper and generation paradigm | Acceleration mechanism | Requirements | Limitations and evaluation conditions |
+|---|---|---|---|
+| **ARINAR** · Masked<br>[ARINAR: Bi-Level Autoregressive Feature-by-Feature Generative Models](https://arxiv.org/pdf/2503.02883) (arXiv preprint, 2025). | **Iterative conditional sampling**<br>Generates continuous token features through inner autoregression with Gaussian-mixture conditionals. | Train causal inner transformer | Consideration · Component predictions are sequential inside each token. |
+| **DistillDec 1** · AR teacher<br>[Distilled Decoding 1: One-step Sampling of Image Auto-regressive Models with Flow Matching](https://arxiv.org/pdf/2412.17153v3) (ICLR, 2025). | **AR teacher evaluations**<br>Distills AR sampling into a few-step flow generator. | Train student from AR teacher | Consideration · The student replaces the original inference procedure. |
+| **DistillDec 2** · AR teacher<br>[Distilled Decoding 2: One-step Sampling of Image Auto-regressive Models with Conditional Score Distillation](https://proceedings.neurips.cc/paper_files/paper/2025/file/085f2a21d3f0cef1585fceaa6dacdc15-Paper-Conference.pdf) (NeurIPS, 2025). | **Full generation steps**<br>Conditional score distillation trains a one-step replacement. | Train student and auxiliary score network | Consideration · One-step sampling depends on the distilled student and teacher quality. |
+| **Drift-AR** · Token-wise<br>[Drift-AR: Single-Step Visual Autoregressive Generation via Anti-Symmetric Drifting](https://arxiv.org/pdf/2603.28049) (ECCV, 2026). | **Conditional sampling and verification**<br>Entropy-guided speculation and one-step drifting decoder. | Train drifting and speculative components | Consideration · Drifting and speculation contribute separately to the speedup. |
+| **FAR** · Masked<br>[Fast Autoregressive Models for Continuous Latent Generation](https://arxiv.org/pdf/2504.18391) (arXiv preprint, 2025). | **Conditional solver iterations**<br>Replaces the iterative conditional sampler in masked autoregressive generation with a learned few-step shortcut sampler. | Train shortcut head | Consideration · The learned sampler still runs at each masked stage. |
+| **MARVAL** · Masked<br>[Masked Auto-Regressive Variational Acceleration: Fast Inference Makes Practical Reinforcement Learning](https://openaccess.thecvf.com/content/CVPR2026/papers/Gu_Masked_Auto-Regressive_Variational_Acceleration_Fast_Inference_Makes_Practical_Reinforcement_Learning_CVPR_2026_paper.pdf) (CVPR, 2026). | **Conditional sampling iterations**<br>Distills a shorter conditional sampler for a masked AR generator. | Distill the MAR diffusion head | Consideration · The masked generator still runs across outer stages. |
+| **Shao et al.** · Token-wise<br>[Continuous Visual Autoregressive Generation via Score Maximization](https://raw.githubusercontent.com/mlresearch/v267/main/assets/shao25b/shao25b.pdf) (ICML, 2025). | **Iterative diffusion calls**<br>Models continuous conditionals with score maximization instead of iterative diffusion. | Train stochastic prediction head | Consideration · The learned conditional depends on the trained stochastic head. |
+| **TokenBridge** · Token-wise<br>[Bridging Continuous and Discrete Tokens for Autoregressive Visual Generation](https://openaccess.thecvf.com/content/ICCV2025/papers/Wang_Bridging_Continuous_and_Discrete_Tokens_for_Autoregressive_Visual_Generation_ICCV_2025_paper.pdf) (ICCV, 2025). | **Joint output vocabulary**<br>Combines dimension-wise quantization with a lightweight autoregressive head, avoiding a single large-vocabulary categorical prediction. | Train quantizer and component head | Consideration · Dimension-wise decisions still require an inner prediction head. |
+
+</details>
+
+[↑ Back to taxonomy](#taxonomy-of-acceleration-methods)
+
+## Publication Index
+
+Each method links to its primary section in the survey taxonomy.
+
+<details>
+<summary>Papers by Venue and Year</summary>
+
+| Venue | Year | Methods |
+|---|---:|---|
+| AAAI | 2026 | [AMS-KV](#41-feature-reuse-and-kv-cache-management) · [COOL-SD](#31-parallel-and-speculative-decoding) · [HACK](#41-feature-reuse-and-kv-cache-management) · [MoSs](#32-generation-scheduling) |
+| AAAI | 2025 | [Num. Pruning](#51-efficient-ar-predictors) |
+| ACM ICMR | 2026 | [StepVAR](#42-selective-attention-and-network-computation) |
+| ACM MM | 2026 | [EAR](#52-efficient-generation-structures-and-conditioning) · [SJD-PV](#31-parallel-and-speculative-decoding) |
+| arXiv preprint | 2026 | [FlashAR](#52-efficient-generation-structures-and-conditioning) · [FlexJacobi](#31-parallel-and-speculative-decoding) · [G-STAR](#53-efficient-visual-representations-and-reconstruction) · [HACK++](#41-feature-reuse-and-kv-cache-management) · [HGA-Quant](#44-numerical-precision-and-quantization) · [HeadKV](#41-feature-reuse-and-kv-cache-management) · [LASADGen](#51-efficient-ar-predictors) · [LINA](#51-efficient-ar-predictors) · [PathSpec / PathRelax](#31-parallel-and-speculative-decoding) · [SJD-VP](#31-parallel-and-speculative-decoding) · [Spatial SSD](#31-parallel-and-speculative-decoding) |
+| arXiv preprint | 2025 | [ADSA](#41-feature-reuse-and-kv-cache-management) · [ADT-Tree](#31-parallel-and-speculative-decoding) · [ARINAR](#54-learned-sampling-acceleration) · [ActVAR](#51-efficient-ar-predictors) · [AiM](#51-efficient-ar-predictors) · [D2C](#53-efficient-visual-representations-and-reconstruction) · [DetailFlow](#52-efficient-generation-structures-and-conditioning) · [DiSA](#43-guidance-and-conditional-sampling-reduction) · [FAR](#54-learned-sampling-acceleration) · [FPQVAR](#44-numerical-precision-and-quantization) · [SSD (heads)](#41-feature-reuse-and-kv-cache-management) · [SkipVAR](#32-generation-scheduling) · [Switti](#52-efficient-generation-structures-and-conditioning) · [Token-Shuffle](#52-efficient-generation-structures-and-conditioning) |
+| arXiv preprint | 2024 | [E-CAR](#52-efficient-generation-structures-and-conditioning) · [Set AR](#52-efficient-generation-structures-and-conditioning) |
+| arXiv preprint | 2019 | [Axial attention](#51-efficient-ar-predictors) |
+| CVPR | 2026 | [CaTok](#53-efficient-visual-representations-and-reconstruction) · [FARMER](#53-efficient-visual-representations-and-reconstruction) · [FastHybrid](#43-guidance-and-conditional-sampling-reduction) · [LacTokGen](#53-efficient-visual-representations-and-reconstruction) · [LazyVAR](#42-selective-attention-and-network-computation) · [MARVAL](#54-learned-sampling-acceleration) · [Markov-VAR](#52-efficient-generation-structures-and-conditioning) · [MuLo-SD](#31-parallel-and-speculative-decoding) · [PJD](#32-generation-scheduling) · [RADAR](#42-selective-attention-and-network-computation) · [SJD-PAC](#31-parallel-and-speculative-decoding) · [SparVAR](#42-selective-attention-and-network-computation) · [UniCompress](#53-efficient-visual-representations-and-reconstruction) · [VARiant](#51-efficient-ar-predictors) · [VVS](#31-parallel-and-speculative-decoding) · [VibeToken](#53-efficient-visual-representations-and-reconstruction) |
+| CVPR | 2025 | [CoDe](#51-efficient-ar-predictors) · [HMAR](#52-efficient-generation-structures-and-conditioning) · [Infinity](#53-efficient-visual-representations-and-reconstruction) · [MergeVQ](#53-efficient-visual-representations-and-reconstruction) · [PAR](#52-efficient-generation-structures-and-conditioning) · [RandAR](#52-efficient-generation-structures-and-conditioning) |
+| CVPR | 2023 | [DQ-VAE](#53-efficient-visual-representations-and-reconstruction) · [MQ-VAE](#53-efficient-visual-representations-and-reconstruction) |
+| CVPR | 2022 | [RQ-T](#53-efficient-visual-representations-and-reconstruction) |
+| CVPR Findings | 2026 | [DepthVAR](#42-selective-attention-and-network-computation) · [M-VAR](#51-efficient-ar-predictors) |
+| ECCV | 2026 | [ARVAR](#42-selective-attention-and-network-computation) · [CSpD](#31-parallel-and-speculative-decoding) · [Drift-AR](#54-learned-sampling-acceleration) · [EVAR](#51-efficient-ar-predictors) · [LISA](#31-parallel-and-speculative-decoding) · [LineAR](#41-feature-reuse-and-kv-cache-management) · [MARché](#41-feature-reuse-and-kv-cache-management) · [OmniMamba](#51-efficient-ar-predictors) |
+| ICCV | 2025 | [Continuous TiTok](#53-efficient-visual-representations-and-reconstruction) · [DC-AR](#53-efficient-visual-representations-and-reconstruction) · [FastVAR](#42-selective-attention-and-network-computation) · [GSD](#31-parallel-and-speculative-decoding) · [LazyMAR](#41-feature-reuse-and-kv-cache-management) · [NAR](#52-efficient-generation-structures-and-conditioning) · [Semanticist](#53-efficient-visual-representations-and-reconstruction) · [SparseVAR](#42-selective-attention-and-network-computation) · [Spectral Image Tokenizer](#53-efficient-visual-representations-and-reconstruction) · [SpectralAR](#53-efficient-visual-representations-and-reconstruction) · [TokenBridge](#54-learned-sampling-acceleration) · [xAR](#52-efficient-generation-structures-and-conditioning) |
+| ICCV | 2023 | [Efficient-VQGAN](#51-efficient-ar-predictors) |
+| ICCV | 2021 | [PixelPyramids](#52-efficient-generation-structures-and-conditioning) |
+| ICIC | 2026 | [DynamicVAR](#53-efficient-visual-representations-and-reconstruction) |
+| ICLR | 2026 | [ARPG](#52-efficient-generation-structures-and-conditioning) · [AliTok](#53-efficient-visual-representations-and-reconstruction) · [CIAR](#31-parallel-and-speculative-decoding) · [GtR](#32-generation-scheduling) · [LPD](#52-efficient-generation-structures-and-conditioning) · [MADFormer](#52-efficient-generation-structures-and-conditioning) · [MVAR](#52-efficient-generation-structures-and-conditioning) · [PTQ4ARVG](#44-numerical-precision-and-quantization) · [Shift-and-Sum](#44-numerical-precision-and-quantization) · [ToProVAR](#42-selective-attention-and-network-computation) |
+| ICLR | 2025 | [DistillDec 1](#54-learned-sampling-acceleration) · [HART](#53-efficient-visual-representations-and-reconstruction) · [ImageFolder](#53-efficient-visual-representations-and-reconstruction) · [LANTERN](#31-parallel-and-speculative-decoding) · [SJD](#31-parallel-and-speculative-decoding) |
+| ICLR | 2021 | [Anytime sampling](#53-efficient-visual-representations-and-reconstruction) |
+| ICLR DeLTa Workshop | 2026 | [Dynamic MoE-VAR](#51-efficient-ar-predictors) |
+| ICLR SCOPE Workshop | 2025 | [LANTERN++](#31-parallel-and-speculative-decoding) |
+| ICLR Workshop | 2017 | [Fast PixelCNN++](#41-feature-reuse-and-kv-cache-management) |
+| ICML | 2026 | [BAR](#53-efficient-visual-representations-and-reconstruction) · [CSD](#31-parallel-and-speculative-decoding) · [FasterVAR](#42-selective-attention-and-network-computation) · [NOVA](#42-selective-attention-and-network-computation) · [Prism-MoE](#51-efficient-ar-predictors) · [SAR](#52-efficient-generation-structures-and-conditioning) · [SCD](#31-parallel-and-speculative-decoding) · [SJD-SV](#31-parallel-and-speculative-decoding) · [Semantic 1D codes](#53-efficient-visual-representations-and-reconstruction) · [SparseAR](#42-selective-attention-and-network-computation) · [UniAR](#53-efficient-visual-representations-and-reconstruction) · [VIAR](#51-efficient-ar-predictors) |
+| ICML | 2025 | [FlexTok](#53-efficient-visual-representations-and-reconstruction) · [Hi-MAR](#52-efficient-generation-structures-and-conditioning) · [Shao et al.](#54-learned-sampling-acceleration) · [ZipAR](#32-generation-scheduling) · [eMIGM](#43-guidance-and-conditional-sampling-reduction) |
+| ICML | 2021 | [Jacobi](#31-parallel-and-speculative-decoding) |
+| ICML | 2020 | [Predictive Sampling](#31-parallel-and-speculative-decoding) |
+| ICML | 2017 | [Parallel multiscale](#52-efficient-generation-structures-and-conditioning) |
+| ICPR | 2026 | [VAR-Compressor](#44-numerical-precision-and-quantization) |
+| IEEE TCAD | 2026 | [TMXVAR](#44-numerical-precision-and-quantization) |
+| IEEE TCSVT | 2026 | [HyGenQ](#44-numerical-precision-and-quantization) |
+| IEEE TPAMI | 2026 | [SJD++](#31-parallel-and-speculative-decoding) |
+| IISWC | 2026 | [Diagonal sparsity](#42-selective-attention-and-network-computation) |
+| NeurIPS | 2026 | [BitDance](#53-efficient-visual-representations-and-reconstruction) · [HeatKV](#41-feature-reuse-and-kv-cache-management) · [VAR-Q](#44-numerical-precision-and-quantization) |
+| NeurIPS | 2025 | [CRT](#53-efficient-visual-representations-and-reconstruction) · [DistillDec 2](#54-learned-sampling-acceleration) · [Entropy-based decoding](#31-parallel-and-speculative-decoding) · [FlexVAR](#52-efficient-generation-structures-and-conditioning) · [FreqExit](#51-efficient-ar-predictors) · [Hawk](#31-parallel-and-speculative-decoding) · [NFIG](#53-efficient-visual-representations-and-reconstruction) · [ReCAP](#41-feature-reuse-and-kv-cache-management) · [SJD²](#31-parallel-and-speculative-decoding) · [ScaleKV](#41-feature-reuse-and-kv-cache-management) · [Vision foundation tokenizer](#53-efficient-visual-representations-and-reconstruction) |
+| NeurIPS | 2024 | [VAR](#32-generation-scheduling) |
+| NeurIPS | 2022 | [HQ-Transformer](#52-efficient-generation-structures-and-conditioning) |
+| NeurIPS | 2018 | [Blockwise decoding](#31-parallel-and-speculative-decoding) |
+| NeurIPS Workshop on Machine Learning and Compression | 2024 | [LiteVAR](#42-selective-attention-and-network-computation) |
+| TMLR | 2026 | [ACDiT](#52-efficient-generation-structures-and-conditioning) · [Frequency groups](#53-efficient-visual-representations-and-reconstruction) · [Progressive checkerboards](#52-efficient-generation-structures-and-conditioning) |
+
+</details>
+
+## Selection Criteria
+
+We searched for papers on autoregressive image generation using terms such as speculative decoding, KV caching and visual token compression, then followed citations to identify related work. We last updated the search on December 18, 2026.
+
+We include papers that describe how their methods reduce computation or memory use during AR image generation. For tokenizers and reconstruction methods, we require a direct link to inference cost. We include learned replacements for AR inference when the authors compare their generation costs against an AR baseline. We exclude papers concerned solely with training efficiency or reconstruction quality. The six related surveys are separate from the method counts.
+
+Latency comparisons depend on the hardware and batch size used in each experiment and on whether the reported time includes image decoding.
+
+[↑ Back to taxonomy](#taxonomy-of-acceleration-methods)
 
 
 ## License
