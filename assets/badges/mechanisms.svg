@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="218" height="36" viewBox="0 0 218 36">
+  <title>Combined Mechanisms</title>
+  <rect width="218" height="36" rx="8" fill="#61459e"/>
+  <path transform="translate(12 8)" d="M12 10A5 5 0 1 0 2 10A5 5 0 1 0 12 10M18 10A5 5 0 1 0 8 10A5 5 0 1 0 18 10" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="123.0" y="23" text-anchor="middle" fill="white" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold">Combined Mechanisms</text>
+</svg>

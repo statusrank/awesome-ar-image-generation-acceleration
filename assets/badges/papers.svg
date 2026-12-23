@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="126" height="36" viewBox="0 0 126 36">
+  <title>151 Papers</title>
+  <rect width="126" height="36" rx="8" fill="#215ab5"/>
+  <path transform="translate(12 8)" d="M2 4Q7 3 10 6Q13 3 18 4V17Q13 16 10 18Q7 16 2 17ZM10 6V18" fill="none" stroke="white" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="77.0" y="23" text-anchor="middle" fill="white" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold">151 Papers</text>
+</svg>

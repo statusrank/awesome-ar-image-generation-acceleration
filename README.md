@@ -1,10 +1,22 @@
-# A Survey of Efficient Autoregressive Image Generation: Foundations, Methods, and Future Directions
+<p align="center"><img src="assets/brand/efficient-ar.svg" width="84" alt="Efficient AR Survey"></p>
 
-**151 papers** · Literature updated December 18, 2026 · Survey paper coming soon
+<h1 align="center">A Survey of Efficient Autoregressive Image Generation:<br>Foundations, Methods, and Future Directions</h1>
+
+<p align="center">Shilong Bao &nbsp;·&nbsp; Qianqian Xu &nbsp;·&nbsp; Zhiyong Yang<br>
+Xiaochun Cao &nbsp;·&nbsp; Nicu Sebe &nbsp;·&nbsp; Qingming Huang</p>
+
+<p align="center">
+  <a href="#publication-index"><img alt="151 Papers" src="assets/badges/papers.svg" height="36"></a>
+  <a href="#taxonomy-of-acceleration-methods"><img alt="Taxonomy" src="assets/badges/taxonomy.svg" height="36"></a>
+  <a href="#methods-combining-multiple-mechanisms"><img alt="Combined Mechanisms" src="assets/badges/mechanisms.svg" height="36"></a>
+  <a href="#interpreting-the-results"><img alt="Evaluation" src="assets/badges/evaluation.svg" height="36"></a>
+</p>
+
+<p align="center">Literature updated December 18, 2026 &nbsp;·&nbsp; Survey paper coming soon</p>
+
+<p align="center"><a href="#scope-and-related-surveys">Scope and Related Surveys</a> &nbsp;·&nbsp; <a href="#selection-criteria">Selection Criteria</a> &nbsp;·&nbsp; <a href="#license">License</a></p>
 
 This repository accompanies our survey of inference efficiency in autoregressive (AR) image generation. We examine how to accelerate existing generators and how to design models that require less computation or memory at inference.
-
-[Scope and Related Surveys](#scope-and-related-surveys) · [Taxonomy](#taxonomy-of-acceleration-methods) · [Combined Mechanisms](#methods-combining-multiple-mechanisms) · [Interpreting Results](#interpreting-the-results) · [Publication Index](#publication-index) · [Selection Criteria](#selection-criteria)
 
 ## Scope and Related Surveys
 
