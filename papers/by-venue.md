@@ -49,6 +49,7 @@
 
 ## CVPR Findings
 
+- [**Decoupled Scale-Wise Autoregressive Modeling for Visual Generation**](https://arxiv.org/pdf/2411.10433) (CVPR Findings, 2026).
 - [**Depth Adaptive Efficient Visual Autoregressive Modeling**](https://arxiv.org/pdf/2604.17286) (CVPR Findings, 2026).
 
 ## ECCV
@@ -61,14 +62,6 @@
 - [**LISA: Locality-Informed Speculative Decoding for Accelerating Autoregressive Image Generation**](https://media.eventhosts.cc/Conferences/ECCV2026/pdfs/1222.pdf) (ECCV, 2026).
 - [**MARché: Fast Masked Autoregressive Image Generation with Cache-Aware Attention**](https://arxiv.org/pdf/2506.12035) (ECCV, 2026).
 - [**OmniMamba: Efficient and Unified Multimodal Understanding and Generation via State Space Models**](https://link.springer.com/content/pdf/10.1007/978-3-032-37419-6_6.pdf) (ECCV, 2026).
-
-## Findings of CVPR
-
-- [**Decoupled Scale-Wise Autoregressive Modeling for Visual Generation**](https://arxiv.org/pdf/2411.10433) (Findings of CVPR, 2026).
-
-## HPCA
-
-- [**VAR-Turbo: Unlocking the Potential of Visual Autoregressive Models through Dual Redundancy**](https://doi.org/10.1109/HPCA68181.2026.11408607) (HPCA, 2026).
 
 ## ICCV
 
@@ -87,9 +80,9 @@
 - [**Efficient-VQGAN: Towards High-Resolution Image Generation with Efficient Vision Transformers**](https://openaccess.thecvf.com/content/ICCV2023/papers/Cao_Efficient-VQGAN_Towards_High-Resolution_Image_Generation_with_Efficient_Vision_Transformers_ICCV_2023_paper.pdf) (ICCV, 2023).
 - [**PixelPyramids: Exact Inference Models from Lossless Image Pyramids**](https://openaccess.thecvf.com/content/ICCV2021/papers/Mahajan_PixelPyramids_Exact_Inference_Models_From_Lossless_Image_Pyramids_ICCV_2021_paper.pdf) (ICCV, 2021).
 
-## ICIC 2026
+## ICIC
 
-- [**DynamicVAR: Multimodal-Routing-Based Adaptive Visual Autoregressive Image Generation**](https://link.springer.com/content/pdf/10.1007/978-981-92-3378-6_16.pdf) (ICIC, 2026).
+- [**DynamicVAR: Multimodal-Routing-Based Adaptive Visual Autoregressive Image Generation**](https://link.springer.com/content/pdf/10.1007/978-981-92-3378-6_16.pdf) (ICIC 2026, proceedings 2027).
 
 ## ICLR
 
@@ -145,7 +138,7 @@
 - [**Predictive Sampling with Forecasting Autoregressive Models**](https://proceedings.mlr.press/v119/wiggers20a/wiggers20a.pdf) (ICML, 2020).
 - [**Parallel Multiscale Autoregressive Density Estimation**](https://proceedings.mlr.press/v70/reed17a/reed17a.pdf) (ICML, 2017).
 
-## ICPR 2026
+## ICPR
 
 - [**Enabling 8B Bitwise Autoregressive Image Generation on Edge GPUs**](https://iris.unimore.it/bitstream/11380/1400428/4/2026icpr.pdf) (ICPR 2026, proceedings 2027).
 
@@ -207,6 +200,7 @@
 - [**PathRelax: Parallel-Path Relaxed Speculative Jacobi Decoding for Accelerating Auto-Regressive Text-to-Image Generation**](https://arxiv.org/pdf/2606.10492) (arXiv preprint, 2026).
 - [**SJD-VP: Speculative Jacobi Decoding with Verification Prediction for Autoregressive Image Generation**](https://arxiv.org/pdf/2603.27115v1) (arXiv preprint, 2026).
 - [**SSD: Spatially Speculative Decoding Accelerates Autoregressive Image Generation**](https://arxiv.org/pdf/2606.20543) (arXiv preprint, 2026).
+- [**The Shape of Speculation: Efficient Draft Topology for Speculative Jacobi Decoding in Autoregressive Image Generation**](https://arxiv.org/pdf/2612.08149) (arXiv preprint, 2026).
 - [**ActVAR: Activating Mixtures of Weights and Tokens for Efficient Visual Autoregressive Generation**](https://arxiv.org/pdf/2511.12893) (arXiv preprint, 2025).
 - [**ARINAR: Bi-Level Autoregressive Feature-by-Feature Generative Models**](https://arxiv.org/pdf/2503.02883) (arXiv preprint, 2025).
 - [**D2C: Unlocking the Potential of Continuous Autoregressive Image Generation with Discrete Tokens**](https://arxiv.org/pdf/2503.17155) (arXiv preprint, 2025).

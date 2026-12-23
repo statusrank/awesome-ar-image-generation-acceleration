@@ -9,7 +9,7 @@ Acceleration of autoregressive video generation and streaming synthesis.
 ## Papers
 
 - [**ACDiT: Interpolating Autoregressive Conditional Modeling and Diffusion Transformer**](https://arxiv.org/pdf/2412.07720) (TMLR, 2026).
-  Caches completed blocks under block-causal attention and samples within each block by diffusion. image and video timings are reported separately.
+  Caches completed blocks under block-causal attention and samples within each block by diffusion. Image and video timings are reported separately.
 
 - [**Speculative Coupled Decoding for Training-Free Lossless Acceleration of Autoregressive Visual Generation**](https://arxiv.org/pdf/2510.24211v2) (ICML, 2026).
   Couples stochastic draws across Jacobi iterations to stabilize draft candidates.
