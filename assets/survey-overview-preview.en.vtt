@@ -1,46 +1,55 @@
 WEBVTT
 
-00:00:08.200 --> 00:00:12.314
-Autoregressive models now rival diffusion in image quality,
+00:00:06.200 --> 00:00:11.342
+Autoregressive image generators now rival diffusion in visual quality,
 
-00:00:12.314 --> 00:00:16.985
-yet sequential generation remains a major computational bottleneck.
+00:00:11.562 --> 00:00:15.508
+yet step-by-step prediction keeps image generation slow.
 
-00:00:17.900 --> 00:00:21.717
-Every stage couples prediction, sampling, and decoding,
+00:00:16.207 --> 00:00:23.858
+Why is speed so hard to unlock? Every stage couples context prediction, token sampling, and image decoding.
 
-00:00:21.717 --> 00:00:26.783
-giving token-wise, scale-wise, and masked schedules distinct bottlenecks.
+00:00:24.278 --> 00:00:31.311
+As generation moves across token-wise, scale-wise, and masked schedules, the primary bottleneck shifts with it.
 
-00:00:27.950 --> 00:00:32.092
-Over 150 methods have emerged to accelerate AR image generation.
+00:00:32.073 --> 00:00:39.966
+To tackle these bottlenecks, 152 methods have emerged, which our survey unifies into one clear landscape.
 
-00:00:32.092 --> 00:00:36.169
-Our survey organizes this landscape into one unified framework.
+00:00:40.653 --> 00:00:46.805
+How do these methods cut cost? Direction one reduces the number of sequential model steps.
 
-00:00:36.993 --> 00:00:41.490
-First, accelerating sampling and decoding cuts sequential steps
+00:00:47.145 --> 00:00:54.364
+Parallel and speculative decoding drafts candidate tokens and verifies them in a single target pass.
 
-00:00:41.490 --> 00:00:46.273
-through parallel drafting, verification, and generation scheduling.
+00:00:54.664 --> 00:01:02.062
+Complementing verification, generation scheduling reorders spatial or scale steps to widen parallelism.
 
-00:00:47.093 --> 00:00:53.974
-Second, reducing conditional computation lowers per-stage cost via caching and selective attention.
+00:01:02.687 --> 00:01:08.082
+When step counts stay fixed, direction two trims computation inside each stage.
 
-00:00:53.974 --> 00:00:59.675
-Other methods cut guidance or inner-sampling steps and apply low-bit quantization.
+00:01:08.422 --> 00:01:15.378
+Feature caching reuses prior states across steps, while selective attention prunes tokens and layers.
 
-00:01:00.893 --> 00:01:09.369
-Third, designing efficient generators streamlines predictors and parallel conditioning.
+00:01:15.678 --> 00:01:22.082
+Within that same stage, methods share guidance branches, shorten inner sampling, and quantize weights.
 
-00:01:09.369 --> 00:01:17.554
-It further compacts visual codes, speeds decoding, and learns faster sampling heads.
+00:01:22.753 --> 00:01:29.196
+Beyond inference-time shortcuts, direction three redesigns the generator architecture itself.
 
-00:01:22.683 --> 00:01:26.884
-Yet local savings can shift cost to decoding or hurt fidelity,
+00:01:29.536 --> 00:01:36.291
+Architectural design introduces lighter predictors and restructures conditioning for grouped prediction.
 
-00:01:26.884 --> 00:01:31.493
-motivating co-design, adaptive inference, and end-to-end evaluation.
+00:01:36.591 --> 00:01:43.412
+Compact visual tokenizers pair with lightweight image decoders, while learned heads speed token sampling.
 
-00:01:32.517 --> 00:01:35.984
-Explore the survey and 152-paper interactive collection on GitHub.
+00:01:44.073 --> 00:01:50.249
+Together, these three directions and ten categories cover every stage of the autoregressive loop.
+
+00:01:51.013 --> 00:01:59.236
+Yet local savings rarely guarantee faster images, since compact tokens can tax image decoding or hurt fidelity.
+
+00:01:59.576 --> 00:02:07.489
+These trade-offs motivate tokenizer-decoder co-design, adaptive inference, and full-image latency evaluation.
+
+00:02:08.320 --> 00:02:15.807
+Explore the full survey, comparison tables, and interactive 152-paper collection on GitHub.
