@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="88" viewBox="0 0 96 88">
+  <title>Efficient AR Survey</title>
+  <path d="M48 39l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="1"/>
+  <path d="M61 46l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="0.87"/>
+  <path d="M74 53l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="0.72"/>
+  <path d="M35 46l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="0.72"/>
+  <path d="M48 53l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="1"/>
+  <path d="M61 60l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="0.87"/>
+  <path d="M22 53l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="0.87"/>
+  <path d="M35 60l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="0.72"/>
+  <path d="M48 67l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="1"/>
+  <path d="M48 23l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="1"/>
+  <path d="M61 30l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="0.87"/>
+  <path d="M74 37l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="0.72"/>
+  <path d="M35 30l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="0.72"/>
+  <path d="M48 37l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="1"/>
+  <path d="M61 44l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="0.87"/>
+  <path d="M22 37l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="0.87"/>
+  <path d="M35 44l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="0.72"/>
+  <path d="M48 51l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="1"/>
+  <path d="M48 7l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#3266ce" opacity="1"/>
+  <path d="M61 14l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#3266ce" opacity="0.87"/>
+  <path d="M35 14l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#3266ce" opacity="0.72"/>
+  <path d="M48 21l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#3266ce" opacity="1"/>
+  <path d="M22 21l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#3266ce" opacity="0.87"/>
+  <path d="M35 28l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#3266ce" opacity="0.72"/>
+  <path d="M48 35l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#3266ce" opacity="1"/>
+  <path d="M78 10v14M71 17h14" stroke="#ec8941" stroke-width="4" stroke-linecap="round"/>
+</svg>

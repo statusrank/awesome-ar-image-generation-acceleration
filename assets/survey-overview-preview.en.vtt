@@ -1,0 +1,46 @@
+WEBVTT
+
+00:00:08.200 --> 00:00:12.314
+Autoregressive models now rival diffusion in image quality,
+
+00:00:12.314 --> 00:00:16.985
+yet sequential generation remains a major computational bottleneck.
+
+00:00:17.900 --> 00:00:21.717
+Every stage couples prediction, sampling, and decoding,
+
+00:00:21.717 --> 00:00:26.783
+giving token-wise, scale-wise, and masked schedules distinct bottlenecks.
+
+00:00:27.950 --> 00:00:32.092
+Over 150 methods have emerged to accelerate AR image generation.
+
+00:00:32.092 --> 00:00:36.169
+Our survey organizes this landscape into one unified framework.
+
+00:00:36.993 --> 00:00:41.490
+First, accelerating sampling and decoding cuts sequential steps
+
+00:00:41.490 --> 00:00:46.273
+through parallel drafting, verification, and generation scheduling.
+
+00:00:47.093 --> 00:00:53.974
+Second, reducing conditional computation lowers per-stage cost via caching and selective attention.
+
+00:00:53.974 --> 00:00:59.675
+Other methods cut guidance or inner-sampling steps and apply low-bit quantization.
+
+00:01:00.893 --> 00:01:09.369
+Third, designing efficient generators streamlines predictors and parallel conditioning.
+
+00:01:09.369 --> 00:01:17.554
+It further compacts visual codes, speeds decoding, and learns faster sampling heads.
+
+00:01:22.683 --> 00:01:26.884
+Yet local savings can shift cost to decoding or hurt fidelity,
+
+00:01:26.884 --> 00:01:31.493
+motivating co-design, adaptive inference, and end-to-end evaluation.
+
+00:01:32.517 --> 00:01:35.984
+Explore the survey and 152-paper interactive collection on GitHub.

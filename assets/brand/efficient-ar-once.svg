@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="88" viewBox="0 0 96 88">
+  <title>Efficient AR Survey</title>
+  <style>
+    .t0{animation:kf_0 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_0{0%{opacity:0;transform:translateY(-3px)}14.815%,100%{opacity:1;transform:translateY(0)}}
+    .t1{animation:kf_1 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_1{0%,2.778%{opacity:0;transform:translateY(-3px)}17.593%,100%{opacity:1;transform:translateY(0)}}
+    .t2{animation:kf_2 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_2{0%,5.556%{opacity:0;transform:translateY(-3px)}20.370%,100%{opacity:1;transform:translateY(0)}}
+    .t3{animation:kf_3 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_3{0%,8.333%{opacity:0;transform:translateY(-3px)}23.148%,100%{opacity:1;transform:translateY(0)}}
+    .t4{animation:kf_4 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_4{0%,11.111%{opacity:0;transform:translateY(-3px)}25.926%,100%{opacity:1;transform:translateY(0)}}
+    .t5{animation:kf_5 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_5{0%,13.889%{opacity:0;transform:translateY(-3px)}28.704%,100%{opacity:1;transform:translateY(0)}}
+    .t6{animation:kf_6 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_6{0%,16.667%{opacity:0;transform:translateY(-3px)}31.481%,100%{opacity:1;transform:translateY(0)}}
+    .t7{animation:kf_7 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_7{0%,19.444%{opacity:0;transform:translateY(-3px)}34.259%,100%{opacity:1;transform:translateY(0)}}
+    .t8{animation:kf_8 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_8{0%,22.222%{opacity:0;transform:translateY(-3px)}37.037%,100%{opacity:1;transform:translateY(0)}}
+    .t9{animation:kf_9 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_9{0%,25.926%{opacity:0;transform:translateY(-3px)}40.741%,100%{opacity:1;transform:translateY(0)}}
+    .t10{animation:kf_10 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_10{0%,28.704%{opacity:0;transform:translateY(-3px)}43.519%,100%{opacity:1;transform:translateY(0)}}
+    .t11{animation:kf_11 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_11{0%,31.481%{opacity:0;transform:translateY(-3px)}46.296%,100%{opacity:1;transform:translateY(0)}}
+    .t12{animation:kf_12 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_12{0%,34.259%{opacity:0;transform:translateY(-3px)}49.074%,100%{opacity:1;transform:translateY(0)}}
+    .t13{animation:kf_13 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_13{0%,37.037%{opacity:0;transform:translateY(-3px)}51.852%,100%{opacity:1;transform:translateY(0)}}
+    .t14{animation:kf_14 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_14{0%,39.815%{opacity:0;transform:translateY(-3px)}54.630%,100%{opacity:1;transform:translateY(0)}}
+    .t15{animation:kf_15 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_15{0%,42.593%{opacity:0;transform:translateY(-3px)}57.407%,100%{opacity:1;transform:translateY(0)}}
+    .t16{animation:kf_16 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_16{0%,45.370%{opacity:0;transform:translateY(-3px)}60.185%,100%{opacity:1;transform:translateY(0)}}
+    .t17{animation:kf_17 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_17{0%,48.148%{opacity:0;transform:translateY(-3px)}62.963%,100%{opacity:1;transform:translateY(0)}}
+    .t18{animation:kf_18 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_18{0%,51.852%{opacity:0;transform:translateY(-3px)}66.667%,100%{opacity:1;transform:translateY(0)}}
+    .t19{animation:kf_19 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_19{0%,54.630%{opacity:0;transform:translateY(-3px)}69.444%,100%{opacity:1;transform:translateY(0)}}
+    .t20{animation:kf_20 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_20{0%,57.407%{opacity:0;transform:translateY(-3px)}72.222%,100%{opacity:1;transform:translateY(0)}}
+    .t21{animation:kf_21 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_21{0%,60.185%{opacity:0;transform:translateY(-3px)}75.000%,100%{opacity:1;transform:translateY(0)}}
+    .t22{animation:kf_22 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_22{0%,62.963%{opacity:0;transform:translateY(-3px)}77.778%,100%{opacity:1;transform:translateY(0)}}
+    .t23{animation:kf_23 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_23{0%,65.741%{opacity:0;transform:translateY(-3px)}80.556%,100%{opacity:1;transform:translateY(0)}}
+    .t24{animation:kf_24 1.80s ease-out 1 both;will-change:opacity,transform}@keyframes kf_24{0%,68.519%{opacity:0;transform:translateY(-3px)}83.333%,100%{opacity:1;transform:translateY(0)}}
+    .plus-h{stroke-dasharray:14;animation:kf_ph 1.80s ease-out 1 both}@keyframes kf_ph{0%,77.778%{stroke-dashoffset:14;opacity:0}78.241%{stroke-dashoffset:14;opacity:1}90.741%,100%{stroke-dashoffset:0;opacity:1}}
+    .plus-v{stroke-dasharray:14;animation:kf_pv 1.80s ease-out 1 both}@keyframes kf_pv{0%,87.037%{stroke-dashoffset:14;opacity:0}87.500%{stroke-dashoffset:14;opacity:1}100%{stroke-dashoffset:0;opacity:1}}
+    @media (prefers-reduced-motion:reduce){.tok,.plus-h,.plus-v{animation:none!important;opacity:1!important;transform:none!important;stroke-dashoffset:0!important}}
+  </style>
+  <g class="tok t0"><path d="M48 39l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="1"/></g>
+  <g class="tok t1"><path d="M61 46l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="0.87"/></g>
+  <g class="tok t2"><path d="M74 53l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="0.72"/></g>
+  <g class="tok t3"><path d="M35 46l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="0.72"/></g>
+  <g class="tok t4"><path d="M48 53l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="1"/></g>
+  <g class="tok t5"><path d="M61 60l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="0.87"/></g>
+  <g class="tok t6"><path d="M22 53l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="0.87"/></g>
+  <g class="tok t7"><path d="M35 60l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="0.72"/></g>
+  <g class="tok t8"><path d="M48 67l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#ec8941" opacity="1"/></g>
+  <g class="tok t9"><path d="M48 23l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="1"/></g>
+  <g class="tok t10"><path d="M61 30l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="0.87"/></g>
+  <g class="tok t11"><path d="M74 37l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="0.72"/></g>
+  <g class="tok t12"><path d="M35 30l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="0.72"/></g>
+  <g class="tok t13"><path d="M48 37l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="1"/></g>
+  <g class="tok t14"><path d="M61 44l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="0.87"/></g>
+  <g class="tok t15"><path d="M22 37l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="0.87"/></g>
+  <g class="tok t16"><path d="M35 44l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="0.72"/></g>
+  <g class="tok t17"><path d="M48 51l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#169174" opacity="1"/></g>
+  <g class="tok t18"><path d="M48 7l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#3266ce" opacity="1"/></g>
+  <g class="tok t19"><path d="M61 14l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#3266ce" opacity="0.87"/></g>
+  <g class="tok t20"><path d="M35 14l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#3266ce" opacity="0.72"/></g>
+  <g class="tok t21"><path d="M48 21l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#3266ce" opacity="1"/></g>
+  <g class="tok t22"><path d="M22 21l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#3266ce" opacity="0.87"/></g>
+  <g class="tok t23"><path d="M35 28l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#3266ce" opacity="0.72"/></g>
+  <g class="tok t24"><path d="M48 35l11.5 6.2-11.5 6.2-11.5-6.2Z" fill="#3266ce" opacity="1"/></g>
+  <path class="plus-h" d="M71 17h14" stroke="#ec8941" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <path class="plus-v" d="M78 10v14" stroke="#ec8941" stroke-width="4" stroke-linecap="round" fill="none"/>
+</svg>
