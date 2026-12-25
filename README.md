@@ -1,21 +1,28 @@
-<p align="center"><img src="assets/brand/efficient-ar.svg" width="84" alt="Efficient AR Survey"></p>
-
-<h1 align="center">A Survey of Efficient Autoregressive Image Generation:<br>Foundations, Methods, and Future Directions</h1>
+<h1 align="center"><a href="https://statusrank.github.io/awesome-ar-image-generation-acceleration/"><img src="assets/brand/survey.svg" width="100%" alt="A Survey of Efficient Autoregressive Image Generation: Foundations, Methods, and Future Directions"></a></h1>
 
 <p align="center">Shilong&nbsp;Bao&nbsp;· Qianqian&nbsp;Xu&nbsp;· Zhiyong&nbsp;Yang&nbsp;· Xiaochun&nbsp;Cao&nbsp;· Nicu&nbsp;Sebe&nbsp;· Qingming&nbsp;Huang</p>
 
 <p align="center">
-  <a href="#publication-index"><img alt="152 Papers" src="assets/badges/papers.svg" height="36"></a>
-  <a href="#taxonomy-of-acceleration-methods"><img alt="Taxonomy" src="assets/badges/taxonomy.svg" height="36"></a>
-  <a href="#methods-combining-multiple-mechanisms"><img alt="Combined Mechanisms" src="assets/badges/mechanisms.svg" height="36"></a>
-  <a href="#interpreting-the-results"><img alt="Evaluation" src="assets/badges/evaluation.svg" height="36"></a>
+  <a href="https://statusrank.github.io/awesome-ar-image-generation-acceleration/"><img src="assets/badges/website.svg" height="37" alt="Website"></a>
+  <a href="https://statusrank.github.io/awesome-ar-image-generation-acceleration/#movie"><img src="assets/badges/overview.svg" height="37" alt="Video"></a>
+  <a href="https://statusrank.github.io/awesome-ar-image-generation-acceleration/#papers"><img src="assets/badges/explorer.svg" height="37" alt="Paper explorer"></a>
 </p>
 
-<p align="center">Literature updated December 18, 2026 &nbsp;·&nbsp; Survey paper coming soon</p>
+<p align="center"><strong>152 papers</strong> &nbsp;·&nbsp; 10 categories &nbsp;·&nbsp; Dec 18, 2026</p>
 
-<p align="center"><a href="#scope-and-related-surveys">Scope and Related Surveys</a> &nbsp;·&nbsp; <a href="#selection-criteria">Selection Criteria</a> &nbsp;·&nbsp; <a href="#license">License</a></p>
+**Which computations can an autoregressive (AR) image generator skip, reuse, or parallelize?** We examine [sampling and decoding](#accelerating-sampling-and-decoding) (32 papers), [conditional computation](#reducing-conditional-computation) (38), and [generator design](#designing-efficient-autoregressive-generators) (82) across token-wise, scale-wise, and masked generation.
 
-This repository accompanies our survey of inference efficiency in autoregressive (AR) image generation. We examine how to accelerate existing generators and how to design models that require less computation or memory at inference.
+<p align="center"><a href="#taxonomy-of-acceleration-methods">Taxonomy</a> &nbsp;·&nbsp; <a href="#methods-combining-multiple-mechanisms">Combined mechanisms</a> &nbsp;·&nbsp; <a href="#publication-index">Publication index</a> &nbsp;·&nbsp; <a href="#selection-criteria">Selection criteria</a></p>
+
+## Key Findings
+
+**Longer sequences can improve reconstruction without improving generation.** With the same 1.33B predictor, extending the [FlexTok](#53-efficient-visual-representations-and-reconstruction) prefix from 32 to 256 tokens improved reconstruction FID from 1.45 to 1.08, yet generation FID worsened from 1.71 to 2.45.
+
+**At similar latency, the allocation of computation matters.** [LazyMAR-H](#41-feature-reuse-and-kv-cache-management) retained 64 refinement steps through feature reuse and achieved an FID of **1.69 in 0.75 s**. MAR-H with 16 steps achieved **4.49 in 0.70 s**.
+
+**Time savings can overlap.** In a separate LazyMAR ablation, condition caching saved **0.76 s** on its own and **0.48 s** with token caching already enabled.
+
+[Interactive comparisons and experimental settings ↗](https://statusrank.github.io/awesome-ar-image-generation-acceleration/#findings) · [Interpreting the results](#interpreting-the-results)
 
 ## Scope and Related Surveys
 
@@ -423,7 +430,7 @@ A learned sampler can reduce the number of updates within an AR stage. Some appr
 
 ## Publication Index
 
-Each method links to its primary section in the survey taxonomy.
+Each method links to its primary section. The [interactive paper explorer](https://statusrank.github.io/awesome-ar-image-generation-acceleration/#papers) supports filtering by generation paradigm and training requirements.
 
 <details>
 <summary>Papers by Venue and Year</summary>
