@@ -772,6 +772,8 @@ h3 {
 }
 
 #btnParPlay { min-inline-size: 80px; }
+.step-status.complete { color: var(--dir4); }
+.step-status.complete::after { content: " ✓" / ""; font-weight: 700; }
 [data-par-tab][aria-selected="true"] svg > * { fill: currentColor; }
 @media (max-width: 470px) {
   .stepper-bar .step-status { flex-basis: 100%; margin: 2px 0 0; }
@@ -2109,7 +2111,8 @@ dialog.modal-dialog::backdrop {
       <button type="button" id="btnParPrev" class="btn btn-sm">Previous</button>
       <button type="button" id="btnParPlay" class="btn btn-sm btn-primary">Play</button>
       <button type="button" id="btnParNext" class="btn btn-sm">Next</button>
-      <span id="parStepStatus" class="step-status tabular" aria-live="polite"></span>
+      <span id="parStepStatus" class="step-status tabular"></span>
+      <span id="parStepReport" class="sr-only" role="status" aria-atomic="true"></span>
     </div>
 
     <div class="sample-bar" role="group" aria-label="Illustrative sample image">
@@ -2194,12 +2197,12 @@ dialog.modal-dialog::backdrop {
   ];
 
   var SCALE_STAGES = [
-    { prev: null, target: 2, label: "2×2 target (stage 1 of 5)" },
-    { prev: 2, target: 4, label: "4×4 target (stage 2 of 5)" },
-    { prev: 4, target: 8, label: "8×8 target (stage 3 of 5)" },
-    { prev: 8, target: 16, label: "16×16 target (stage 4 of 5)" },
-    { prev: 16, target: 32, label: "32×32 target (stage 5 of 5)" },
-    { prev: 32, target: 0, label: "Full image (illustrative result)" }
+    { prev: null, target: 2 },
+    { prev: 2, target: 4 },
+    { prev: 4, target: 8 },
+    { prev: 8, target: 16 },
+    { prev: 16, target: 32 },
+    { prev: 32, target: 0 }
   ];
 
   var VIDEO_TRANSCRIPT = [
@@ -2369,6 +2372,7 @@ dialog.modal-dialog::backdrop {
     var elSent1 = document.getElementById("parSent1");
     var elSent2 = document.getElementById("parSent2");
     var elStatus = document.getElementById("parStepStatus");
+    var stepReport = document.getElementById("parStepReport");
     var sampleBtns = Array.from(document.querySelectorAll("[data-sample-id]"));
 
     function loadSample(id) {
@@ -2391,7 +2395,11 @@ dialog.modal-dialog::backdrop {
     }
 
     function updatePlayLabel() {
-      if (elStatus) elStatus.setAttribute("aria-live", playing ? "off" : "polite");
+      if (elStatus) {
+        elStatus.classList.toggle("complete", steps[activePar] === maxSteps[activePar]);
+        var report = playing ? "" : elStatus.textContent;
+        if (stepReport.textContent !== report) stepReport.textContent = report;
+      }
       if (!btnPlay) return;
       if (playing) {
         btnPlay.textContent = "Pause";
@@ -2608,28 +2616,28 @@ dialog.modal-dialog::backdrop {
         if (elSent2) {
           elSent2.textContent = n >= 64
             ? "All 64 tokens are committed in sequence."
-            : (n === 1 ? "One token provides context for the next prediction." : n + " tokens provide context for the next prediction.");
+            : (n === 0 ? "The first prediction has no earlier image tokens." : n === 1 ? "One token provides context for the next prediction." : n + " tokens provide context for the next prediction.");
         }
-        if (elStatus) elStatus.textContent = n >= 64 ? "64 of 64 committed" : ("Next token " + (n + 1) + " of 64");
+        if (elStatus) elStatus.textContent = n + " of 64 tokens committed";
       } else if (activePar === "scale") {
         var st = SCALE_STAGES[steps.scale];
         if (elSent1) elSent1.textContent = "The generator predicts progressively finer token maps using earlier scales as conditioning context.";
         if (elSent2) {
           elSent2.textContent = st.target > 0
             ? "The next prediction covers a whole scale (" + st.target + "×" + st.target + " map)."
-            : "Full image shown as illustrative result without an extra inference step.";
+            : "All five scales are complete. Decoding the tokens into pixels still takes time.";
         }
-        if (elStatus) elStatus.textContent = st.label;
+        if (elStatus) elStatus.textContent = steps.scale + " of 5 scales complete";
       } else {
         var rd = steps.masked;
         var vis = rd * 8;
         if (elSent1) elSent1.textContent = "The generator predicts groups of unresolved positions in parallel, progressively expanding the visible context.";
         if (elSent2) {
           elSent2.textContent = rd >= 8
-            ? "All 64 positions are visible across 8 parallel rounds."
+            ? "Eight successive rounds complete the grid. Each predicts eight positions in parallel."
             : (vis + " positions are visible. Eight are next.");
         }
-        if (elStatus) elStatus.textContent = rd >= 8 ? "8 of 8 rounds complete" : ("Round " + (rd + 1) + " of 8");
+        if (elStatus) elStatus.textContent = rd + " of 8 rounds complete";
       }
       if (btnPrev) btnPrev.disabled = steps[activePar] <= 0;
       if (btnNext) btnNext.disabled = steps[activePar] >= maxSteps[activePar];
