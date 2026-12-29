@@ -3,34 +3,42 @@
 <p align="center">Shilong&nbsp;Bao&nbsp;· Qianqian&nbsp;Xu&nbsp;· Zhiyong&nbsp;Yang&nbsp;· Xiaochun&nbsp;Cao&nbsp;· Nicu&nbsp;Sebe&nbsp;· Qingming&nbsp;Huang</p>
 
 <p align="center">
-  <a href="https://statusrank.github.io/awesome-ar-image-generation-acceleration/"><img src="assets/badges/website.svg" height="37" alt="Website"></a>
-  <a href="https://statusrank.github.io/awesome-ar-image-generation-acceleration/#movie"><img src="assets/badges/overview.svg" height="37" alt="Video"></a>
-  <a href="https://statusrank.github.io/awesome-ar-image-generation-acceleration/#papers"><img src="assets/badges/explorer.svg" height="37" alt="Paper explorer"></a>
+  <a href="https://statusrank.github.io/awesome-ar-image-generation-acceleration/"><img src="assets/badges/website.svg" height="30" alt="Survey website"></a>
+  <a href="https://statusrank.github.io/awesome-ar-image-generation-acceleration/#movie"><img src="assets/badges/overview.svg" height="30" alt="Survey overview video, 2 minutes 17 seconds"></a>
+  <a href="https://statusrank.github.io/awesome-ar-image-generation-acceleration/#papers"><img src="assets/badges/explorer.svg" height="30" alt="Search and compare papers"></a>
 </p>
 
-<p align="center"><strong>152 papers</strong> &nbsp;·&nbsp; 10 categories &nbsp;·&nbsp; Dec 18, 2026</p>
+<p align="center"><strong>152&nbsp;papers</strong> · 10&nbsp;categories · Dec&nbsp;18,&nbsp;2026</p>
 
-**Which computations can an autoregressive (AR) image generator skip, reuse, or parallelize?** We examine [sampling and decoding](#accelerating-sampling-and-decoding) (32 papers), [conditional computation](#reducing-conditional-computation) (38), and [generator design](#designing-efficient-autoregressive-generators) (82) across token-wise, scale-wise, and masked generation.
+<p align="center"><a href="#taxonomy-of-acceleration-methods">Taxonomy</a>&nbsp;· <a href="#methods-combining-multiple-mechanisms">Interactions</a>&nbsp;· <a href="#publication-index">Index</a>&nbsp;· <a href="#selection-criteria">Criteria</a></p>
 
-<p align="center"><a href="#taxonomy-of-acceleration-methods">Taxonomy</a> &nbsp;·&nbsp; <a href="#methods-combining-multiple-mechanisms">Combined mechanisms</a> &nbsp;·&nbsp; <a href="#publication-index">Publication index</a> &nbsp;·&nbsp; <a href="#selection-criteria">Selection criteria</a></p>
+**Which computations can an autoregressive (AR) image generator skip, reuse, or parallelize?**
+
+The survey covers [sampling and decoding](#accelerating-sampling-and-decoding) (32 papers), [conditional computation](#reducing-conditional-computation) (38), and [generator design](#designing-efficient-autoregressive-generators) (82). We compare how these methods work in token-wise, scale-wise, and masked generation.
 
 ## Key Findings
 
-**A longer visual prefix can increase prediction cost without improving generation quality.** With the same 1.33B predictor, extending the [FlexTok](#53-efficient-visual-representations-and-reconstruction) prefix from 32 to 256 tokens improved reconstruction FID from 1.45 to 1.08, yet generation FID worsened from 1.71 to 2.45.
+- **Better reconstruction need not improve generated images.**<br>
+  With the same 1.33B predictor, extending the [FlexTok](#53-efficient-visual-representations-and-reconstruction) prefix from 32 to 256 tokens improved reconstruction FID **from 1.45 to 1.08**. Generation FID worsened **from 1.71 to 2.45**. Lower FID is better. [Fig.&nbsp;7a&nbsp;·&nbsp;FlexTok&nbsp;↗](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?finding=a#insights)
 
-**At comparable latency, image quality depends on where computation is allocated.** [LazyMAR-H](#41-feature-reuse-and-kv-cache-management) retained 64 refinement steps through feature reuse and achieved an FID of **1.69 in 0.75 s**. MAR-H with 16 steps achieved **4.49 in 0.70 s**.
+- **At similar latency, the number of refinement steps can matter.**<br>
+  [LazyMAR-H](#41-feature-reuse-and-kv-cache-management) reused features to retain 64 steps, reaching an FID of **1.69 in 0.75 s**. MAR-H took 16 steps and reached **4.49 in 0.70 s**. At 64 steps, MAR-H reached 1.59 in 1.74 s. [Fig.&nbsp;7d · MAR and LazyMAR&nbsp;↗](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?finding=d#insights)
 
-**The time saved by an optimization depends on which other methods are already in use.** In a separate LazyMAR ablation, condition caching saved **0.76 s** on its own and **0.48 s** with token caching already enabled.
+- **Latency savings depend on which optimizations are already in use.**<br>
+  In a separate LazyMAR ablation, condition caching saved **0.76 s** on its own and **0.48 s** with token caching already enabled. Adding the two standalone savings would overestimate the joint benefit by 0.28 s. [LazyMAR Table 2 · Cache ablation&nbsp;↗](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?finding=d#lazymarAblationDetails)
 
-[Interactive comparisons and experimental settings ↗](https://statusrank.github.io/awesome-ar-image-generation-acceleration/#findings) · [Interpreting the results](#interpreting-the-results)
+[Interpreting the results](#interpreting-the-results) · [Experimental settings&nbsp;↗](https://statusrank.github.io/awesome-ar-image-generation-acceleration/#insights)
 
 ## Scope and Related Surveys
 
-**To the best of our knowledge, this is the first systematic survey devoted to inference efficiency in AR image generation across token-wise, scale-wise and masked paradigms.**
+This survey focuses on inference efficiency across token-wise, scale-wise, and masked AR image generation.
 
-Existing surveys of visual AR models and tokenizers explain how images are represented and generated. Surveys of diffusion acceleration and speculative decoding examine how to reduce the cost of iterative denoising or sequential decoding across modalities. For AR image generation, the central question is how the choice of visual representation and prediction order affects which acceleration methods can be used together.
+Existing surveys of visual AR models and tokenizers explain how images are represented and generated. Surveys of diffusion acceleration and speculative decoding examine how to reduce the cost of iterative denoising or sequential decoding across modalities. We ask how the visual representation and prediction order affect which acceleration methods can be used together.
 
 For example, predicting a group of masked tokens in parallel can reduce the number of sequential steps. As new tokens enter the context, however, cached features may need to be recomputed. We examine how such interactions affect the time needed to generate a complete image at comparable quality, including the cost of decoding visual tokens into pixels.
+
+<details>
+<summary>Compare related surveys</summary>
 
 | Survey | Primary focus | Relation to AR image generation efficiency |
 |---|---|---|
@@ -43,31 +51,38 @@ For example, predicting a group of masked tokens in parallel can reduce the numb
 | [Hu et al. · Findings of EMNLP 2025](https://aclanthology.org/2025.findings-emnlp.716/) | Generation and refinement across modalities | Speculative image decoding illustrates a broader pattern of generation and refinement. Other approaches to AR acceleration can change the generator itself. |
 | **This survey** | Efficient AR image generation | We compare decoding strategies and ways to reduce computation within each stage. We also examine how generator design changes both costs and the resulting trade-offs in image quality. |
 
+</details>
+
 ## Taxonomy of Acceleration Methods
 
-The three categories and their subsections follow the numbering in Sections 3–5 of the survey. We count each paper once under the inference bottleneck it primarily targets. The last column counts references to papers whose primary entry appears elsewhere.
+The three research directions and ten categories follow Sections 3–5 of the survey. We count each paper once under the inference bottleneck it primarily targets. The last column counts references to papers whose primary entry appears elsewhere.
+
+Select a section title to read the tables below or a paper count to open the filtered list on the project website.
 
 | Survey section | Papers | Cross-references |
 |---|---:|---:|
-| **[3. Accelerating Sampling and Decoding](#accelerating-sampling-and-decoding)** | **32** | |
-| [3.1 Parallel and Speculative Decoding](#31-parallel-and-speculative-decoding) | 27 | 1 |
-| [3.2 Generation Scheduling](#32-generation-scheduling) | 5 | 3 |
-| **[4. Reducing Conditional Computation](#reducing-conditional-computation)** | **38** | |
-| [4.1 Feature Reuse and KV-Cache Management](#41-feature-reuse-and-kv-cache-management) | 13 | 1 |
-| [4.2 Selective Attention and Network Computation](#42-selective-attention-and-network-computation) | 14 | 3 |
-| [4.3 Guidance and Conditional-Sampling Reduction](#43-guidance-and-conditional-sampling-reduction) | 3 | 6 |
-| [4.4 Numerical Precision and Quantization](#44-numerical-precision-and-quantization) | 8 | 1 |
-| **[5. Designing Efficient Autoregressive Generators](#designing-efficient-autoregressive-generators)** | **82** | |
-| [5.1 Efficient AR Predictors](#51-efficient-ar-predictors) | 16 | 0 |
-| [5.2 Efficient Generation Structures and Conditioning](#52-efficient-generation-structures-and-conditioning) | 25 | 0 |
-| [5.3 Efficient Visual Representations and Reconstruction](#53-efficient-visual-representations-and-reconstruction) | 33 | 2 |
-| [5.4 Learned Sampling Acceleration](#54-learned-sampling-acceleration) | 8 | 0 |
+| **[3. Accelerating Sampling and Decoding](#accelerating-sampling-and-decoding)** | **[32](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?sec=3#papers)** | |
+| [3.1 Parallel and Speculative Decoding](#31-parallel-and-speculative-decoding) | [27](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?sec=3.1#papers) | 1 |
+| [3.2 Generation Scheduling](#32-generation-scheduling) | [5](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?sec=3.2#papers) | 3 |
+| **[4. Reducing Conditional Computation](#reducing-conditional-computation)** | **[38](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?sec=4#papers)** | |
+| [4.1 Feature Reuse and KV-Cache Management](#41-feature-reuse-and-kv-cache-management) | [13](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?sec=4.1#papers) | 1 |
+| [4.2 Selective Attention and Network Computation](#42-selective-attention-and-network-computation) | [14](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?sec=4.2#papers) | 3 |
+| [4.3 Guidance and Conditional-Sampling Reduction](#43-guidance-and-conditional-sampling-reduction) | [3](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?sec=4.3#papers) | 6 |
+| [4.4 Numerical Precision and Quantization](#44-numerical-precision-and-quantization) | [8](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?sec=4.4#papers) | 1 |
+| **[5. Designing Efficient Autoregressive Generators](#designing-efficient-autoregressive-generators)** | **[82](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?sec=5#papers)** | |
+| [5.1 Efficient AR Predictors](#51-efficient-ar-predictors) | [16](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?sec=5.1#papers) | 0 |
+| [5.2 Efficient Generation Structures and Conditioning](#52-efficient-generation-structures-and-conditioning) | [25](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?sec=5.2#papers) | 0 |
+| [5.3 Efficient Visual Representations and Reconstruction](#53-efficient-visual-representations-and-reconstruction) | [33](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?sec=5.3#papers) | 2 |
+| [5.4 Learned Sampling Acceleration](#54-learned-sampling-acceleration) | [8](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?sec=5.4#papers) | 0 |
 
 ## Methods Combining Multiple Mechanisms
 
 Secondary references identify complementary mechanisms in selected papers. The table covers the 16 papers with explicit cross-references in our taxonomy (17 links in total). Other papers may also combine techniques within a single section.
 
 When two techniques eliminate some of the same operations, adding their individual latency savings overstates the joint benefit. Ablations that evaluate each technique separately and then together help distinguish their contributions.
+
+<details>
+<summary>Compare <strong>16 papers</strong> across mechanisms</summary>
 
 | Method | Primary operation | Additional operation | Comparison caveat |
 |---|---|---|---|
@@ -87,6 +102,8 @@ When two techniques eliminate some of the same operations, adding their individu
 | RADAR | [Predict sparsely (§4.2)](#42-selective-attention-and-network-computation) | [Adapt reconstruction (§5.3)](#53-efficient-visual-representations-and-reconstruction) | Decoder adaptation affects how much image quality is lost under sparse prediction. |
 | SkipVAR | [Skip selected scales (§3.2)](#32-generation-scheduling) | [Omit selected guidance evaluations (§4.3)](#43-guidance-and-conditional-sampling-reduction) | The amount of work skipped depends on the sample. |
 | Switti | [Condition on the preceding scale (§5.2)](#52-efficient-generation-structures-and-conditioning) | [Omit guidance in late refinement (§4.3)](#43-guidance-and-conditional-sampling-reduction) | A comparison at fixed cross-scale conditioning isolates the savings from omitting guidance. |
+
+</details>
 
 [↑ Back to taxonomy](#taxonomy-of-acceleration-methods)
 
@@ -113,9 +130,9 @@ Direct parallel prediction groups unresolved positions. Speculative decoding ins
 Primary entries in other sections · [Drift-AR (§5.4)](#54-learned-sampling-acceleration)
 
 <details>
-<summary><strong>27 papers</strong> · §3.1</summary>
+<summary>§3.1 · View <strong>27 papers</strong></summary>
 
-| Paper and generation paradigm | Target bottleneck and mechanism | Requirements | Limitations and evaluation conditions |
+| Paper and paradigm | Bottleneck and mechanism | Requirements | Scope and limitations |
 |---|---|---|---|
 | **ADT-Tree** · Token-wise<br>[Fast Inference of Visual Autoregressive Model with Adjacency-Adaptive Dynamical Draft Trees](https://arxiv.org/pdf/2512.21857) (arXiv preprint, 2025). | **Unproductive tree branches**<br>Adapts draft-tree depth and branching to spatial adjacency during speculative image decoding. | Train or reuse a visual EAGLE-style drafter | Consideration · Verifier-dependent. The tree supports both exact and relaxed checks. |
 | **Blockwise decoding** · Token-wise<br>[Blockwise Parallel Decoding for Deep Autoregressive Models](https://proceedings.neurips.cc/paper_files/paper/2018/file/c4127b9194fe8562c64dc0f5bf2c93bc-Paper.pdf) (NeurIPS, 2018). | **Serial decoding iterations**<br>Predicts a provisional block and commits its verified prefix. | Train auxiliary predictors | Consideration · Greedy agreement. Strict matching does not imply exact stochastic sampling. |
@@ -156,9 +173,9 @@ A schedule trades fewer sequential stages against the context available to each 
 Primary entries in other sections · [eMIGM (§4.3)](#43-guidance-and-conditional-sampling-reduction) · [FastVAR (§4.2)](#42-selective-attention-and-network-computation) · [LazyVAR (§4.2)](#42-selective-attention-and-network-computation)
 
 <details>
-<summary><strong>5 papers</strong> · §3.2</summary>
+<summary>§3.2 · View <strong>5 papers</strong></summary>
 
-| Paper and generation paradigm | Target bottleneck and mechanism | Requirements | Limitations and evaluation conditions |
+| Paper and paradigm | Bottleneck and mechanism | Requirements | Scope and limitations |
 |---|---|---|---|
 | **GtR** · Masked<br>[Generation then Reconstruction: Accelerating Masked Autoregressive Models via Two-Stage Sampling](https://proceedings.iclr.cc/paper_files/paper/2026/file/d9251dc20346dffe9b6db86dcc6f8cc9-Paper-Conference.pdf) (ICLR, 2026). | **Spatial rounds and inner updates**<br>Establishes spatial context with hierarchical checkerboard groups and allocates diffusion-head updates across generation stages and detail regions. | No retraining | Consideration · Fewer outer rounds can still require many diffusion updates. |
 | **MoSs** · Scale-wise<br>[MoSs: Mixture of Scales for Efficient High-Resolution Autoregressive Image Generation](https://ojs.aaai.org/index.php/AAAI/article/download/37611/41573) (AAAI, 2026). | **Late refinement stages**<br>Mixes scale work and dispatches late refinement selectively. | No retraining | Consideration · Selective dispatch adds work and may omit fine detail. |
@@ -185,9 +202,9 @@ Cache reuse depends on which states remain valid when the context changes. A sma
 Primary entries in other sections · [MergeVQ (§5.3)](#53-efficient-visual-representations-and-reconstruction)
 
 <details>
-<summary><strong>13 papers</strong> · §4.1</summary>
+<summary>§4.1 · View <strong>13 papers</strong></summary>
 
-| Paper and generation paradigm | Target bottleneck and mechanism | Requirements | Limitations and evaluation conditions |
+| Paper and paradigm | Bottleneck and mechanism | Requirements | Scope and limitations |
 |---|---|---|---|
 | **ADSA** · Token-wise<br>[Make It Efficient: Dynamic Sparse Attention for Autoregressive Image Generation](https://arxiv.org/pdf/2506.18226) (arXiv preprint, 2025). | **KV writes and attention pairs**<br>Combines dynamic sparse attention with selective KV-cache updates for visual autoregressive decoding. | No retraining | Consideration · Cache savings and attention savings need separate measurements. |
 | **AMS-KV** · Scale-wise<br>[AMS-KV: Adaptive KV Caching in Multi-Scale Visual Autoregressive Transformers](https://ojs.aaai.org/index.php/AAAI/article/download/39936/43897) (AAAI, 2026). | **Retained context**<br>Retains condensed and local scales with adaptive cache allocation. | Set cache thresholds and budgets | Consideration · Condensation can lose fine spatial information. |
@@ -214,9 +231,9 @@ Methods in this group skip attention pairs, tokens or entire layers. The net spe
 Primary entries in other sections · [ActVAR (§5.1)](#51-efficient-ar-predictors) · [ADSA (§4.1)](#41-feature-reuse-and-kv-cache-management) · [HACK++ (§4.1)](#41-feature-reuse-and-kv-cache-management)
 
 <details>
-<summary><strong>14 papers</strong> · §4.2</summary>
+<summary>§4.2 · View <strong>14 papers</strong></summary>
 
-| Paper and generation paradigm | Target bottleneck and mechanism | Requirements | Limitations and evaluation conditions |
+| Paper and paradigm | Bottleneck and mechanism | Requirements | Scope and limitations |
 |---|---|---|---|
 | **ARVAR** · Scale-wise<br>[ARVAR: Accelerating Visual Autoregressive Model via Attention Retrospect](https://media.eventhosts.cc/Conferences/ECCV2026/pdfs/2002.pdf) (ECCV, 2026). | **Token updates and guidance**<br>Selects positions using earlier attention, upsamples cached features and drops a late guidance branch. | No retraining | Consideration · Joint timings include branch removal and cannot isolate the savings from token selection. |
 | **DepthVAR** · Scale-wise<br>[Depth Adaptive Efficient Visual Autoregressive Modeling](https://openaccess.thecvf.com/content/CVPR2026F/papers/Li_Depth_Adaptive_Efficient_Visual_Autoregressive_Modeling_CVPRF_2026_paper.pdf) (Findings of CVPR, 2026). | **Executed layers per position**<br>Adapts network depth across visual positions and substitutes earlier-scale information for omitted updates. | No retraining | Consideration · Earlier-scale features may poorly approximate omitted layer outputs. |
@@ -244,9 +261,9 @@ Within a generation stage, a model may evaluate both branches of classifier-free
 Primary entries in other sections · [ARVAR (§4.2)](#42-selective-attention-and-network-computation) · [GtR (§3.2)](#32-generation-scheduling) · [LazyMAR (§4.1)](#41-feature-reuse-and-kv-cache-management) · [LiteVAR (§4.2)](#42-selective-attention-and-network-computation) · [SkipVAR (§3.2)](#32-generation-scheduling) · [Switti (§5.2)](#52-efficient-generation-structures-and-conditioning)
 
 <details>
-<summary><strong>3 papers</strong> · §4.3</summary>
+<summary>§4.3 · View <strong>3 papers</strong></summary>
 
-| Paper and generation paradigm | Target bottleneck and mechanism | Requirements | Limitations and evaluation conditions |
+| Paper and paradigm | Bottleneck and mechanism | Requirements | Scope and limitations |
 |---|---|---|---|
 | **DiSA** · Masked / Scale-wise<br>[DiSA: Diffusion Step Annealing in Autoregressive Image Generation](https://arxiv.org/pdf/2505.20297v1) (arXiv preprint, 2025). | **Diffusion-head updates**<br>Progressively reduces diffusion-head sampling steps as autoregressive generation advances. | No retraining | Consideration · Later positions can still require detailed refinement. |
 | **eMIGM** · Masked<br>[Effective and Efficient Masked Image Generation Models](https://raw.githubusercontent.com/mlresearch/v267/main/assets/you25d/you25d.pdf) (ICML, 2025). | **Outer stages and solver steps**<br>Combines an exponential masked-position schedule with reduced solver updates and classifier-free guidance restricted to selected intervals. | Train a masked image generator | Consideration · Changing both schedules confounds stage-only comparisons. |
@@ -263,9 +280,9 @@ Quantization can reduce memory use for weights, activations and cached states. L
 Primary entries in other sections · [LiteVAR (§4.2)](#42-selective-attention-and-network-computation)
 
 <details>
-<summary><strong>8 papers</strong> · §4.4</summary>
+<summary>§4.4 · View <strong>8 papers</strong></summary>
 
-| Paper and generation paradigm | Target bottleneck and mechanism | Requirements | Limitations and evaluation conditions |
+| Paper and paradigm | Bottleneck and mechanism | Requirements | Scope and limitations |
 |---|---|---|---|
 | **FPQVAR** · Scale-wise<br>[FPQVAR: Floating Point Quantization for Visual Autoregressive Model with FPGA Hardware Co-design](https://arxiv.org/pdf/2505.16335) (arXiv preprint, 2025). | **Low-bit arithmetic and KV storage**<br>Uses asymmetric low-bit floating-point formats with learned transformations and an FPGA implementation for visual autoregressive inference. | Train smoothing parameters and configure hardware | Reported scope · Reported hardware gains depend on the FPGA implementation. |
 | **HGA-Quant** · Scale-wise<br>[HGA-Quant: Heterogeneity-Aware Quantization for AutoRegressive Visual Generation Models](https://arxiv.org/pdf/2610.15297) (arXiv preprint, 2026). | **Weight and activation precision**<br>Combines tail-aware weight calibration with stage-dependent activation precision allocation. | Calibrate quantizers and set a precision budget | Consideration · Precision requirements change across scales. |
@@ -293,9 +310,9 @@ Generator design determines the cost of each prediction (§5.1) and which predic
 Linear attention and state-space layers reduce the cost of modeling long sequences. Pruning and subnet selection shrink the active network. Other designs vary predictor capacity across scales or route individual tokens to a subset of experts.
 
 <details>
-<summary><strong>16 papers</strong> · §5.1</summary>
+<summary>§5.1 · View <strong>16 papers</strong></summary>
 
-| Paper and generation paradigm | Target bottleneck and mechanism | Requirements | Limitations and evaluation conditions |
+| Paper and paradigm | Bottleneck and mechanism | Requirements | Scope and limitations |
 |---|---|---|---|
 | **ActVAR** · Scale-wise<br>[ActVAR: Activating Mixtures of Weights and Tokens for Efficient Visual Autoregressive Generation](https://arxiv.org/pdf/2511.12893) (arXiv preprint, 2025). | **Expert and token computation**<br>Routes tokens to experts and reconstructs features for tokens skipped by the selector. | Train selectors and distill FFNs | Reported scope · FLOP estimates include routing and selection overhead. They do not establish a latency gain. |
 | **AiM** · Token-wise<br>[Scalable Autoregressive Image Generation with Mamba](https://arxiv.org/pdf/2408.12245v5) (arXiv preprint, 2025). | **Sequence mixing**<br>Uses a Mamba-based image predictor with linear sequence processing and recurrent generation. | Train state-space decoder | Consideration · Linear scaling alone does not establish sampling latency. |
@@ -323,9 +340,9 @@ Linear attention and state-space layers reduce the cost of modeling long sequenc
 Training a generator with a different prediction order can expose new parallelism. Its conditioning structure determines which earlier tokens each prediction can use.
 
 <details>
-<summary><strong>25 papers</strong> · §5.2</summary>
+<summary>§5.2 · View <strong>25 papers</strong></summary>
 
-| Paper and generation paradigm | Target bottleneck and mechanism | Requirements | Limitations and evaluation conditions |
+| Paper and paradigm | Bottleneck and mechanism | Requirements | Scope and limitations |
 |---|---|---|---|
 | **ACDiT** · Block-wise<br>[ACDiT: Interpolating Autoregressive Conditional Modeling and Diffusion Transformer](https://openreview.net/pdf?id=OuFNXESoCO) (TMLR, 2026). | **Context recomputation**<br>Caches completed blocks under block-causal attention and samples within each block by diffusion. | Train a blockwise diffusion predictor | Consideration · Each new block still requires diffusion sampling. |
 | **ARPG** · Random-order grouped AR<br>[Autoregressive Image Generation with Randomized Parallel Decoding](https://proceedings.iclr.cc/paper_files/paper/2026/file/267852def1fd0db257622892c7e3be2a-Paper-Conference.pdf) (ICLR, 2026). | **Sequential position updates**<br>Separates target-position queries from content-derived keys and values for parallel prediction. | Train with randomized causal masking | Consideration · Position guidance cannot supply missing group values. |
@@ -364,9 +381,9 @@ Shorter token sequences reduce the number of predictions, but a more expensive i
 Primary entries in other sections · [DetailFlow (§5.2)](#52-efficient-generation-structures-and-conditioning) · [RADAR (§4.2)](#42-selective-attention-and-network-computation)
 
 <details>
-<summary><strong>33 papers</strong> · §5.3</summary>
+<summary>§5.3 · View <strong>33 papers</strong></summary>
 
-| Paper and generation paradigm | Target bottleneck and mechanism | Requirements | Limitations and evaluation conditions |
+| Paper and paradigm | Bottleneck and mechanism | Requirements | Scope and limitations |
 |---|---|---|---|
 | **AliTok** · Token-wise<br>[Towards Sequence Modeling Alignment between Tokenizer and Autoregressive Model](https://proceedings.iclr.cc/paper_files/paper/2026/file/d649dd586dba64672a96beff24178125-Paper-Conference.pdf) (ICLR, 2026). | **AR prediction work**<br>Uses a causal tokenizer decoder to support autoregressive prediction. | Train causally decoded tokenizer | Reported scope · Throughput comparisons involve separately trained generators. |
 | **Anytime sampling** · Ordered latents<br>[Anytime Sampling for Autoregressive Models via Ordered Autoencoding](https://openreview.net/pdf?id=TSRTzJnuEBS) (ICLR, 2021). | **AR latent dimensions**<br>Orders latent dimensions by reconstruction importance so AR sampling can stop before all codes are generated. | Train ordered latents and an AR prior | Consideration · The tolerable truncation point depends on the reconstruction error of the retained prefix. |
@@ -411,9 +428,9 @@ Primary entries in other sections · [DetailFlow (§5.2)](#52-efficient-generati
 A learned sampler can reduce the number of updates within an AR stage. Some approaches replace the entire AR inference procedure with a learned generator.
 
 <details>
-<summary><strong>8 papers</strong> · §5.4</summary>
+<summary>§5.4 · View <strong>8 papers</strong></summary>
 
-| Paper and generation paradigm | Target bottleneck and mechanism | Requirements | Limitations and evaluation conditions |
+| Paper and paradigm | Bottleneck and mechanism | Requirements | Scope and limitations |
 |---|---|---|---|
 | **ARINAR** · Masked<br>[ARINAR: Bi-Level Autoregressive Feature-by-Feature Generative Models](https://arxiv.org/pdf/2503.02883) (arXiv preprint, 2025). | **Iterative conditional sampling**<br>Generates continuous token features through inner autoregression with Gaussian-mixture conditionals. | Train causal inner transformer | Consideration · Component predictions are sequential inside each token. |
 | **DD1** · Teachers: LlamaGen and VAR<br>[Distilled Decoding 1: One-step Sampling of Image Auto-regressive Models with Flow Matching](https://proceedings.iclr.cc/paper_files/paper/2025/file/67d3805a7b01672c1c2dcb30f6d5290f-Paper-Conference.pdf) (ICLR, 2025). | **AR teacher evaluations**<br>Distills AR sampling into a few-step flow generator. | Train student from AR teacher | Reported scope · On ImageNet at 256×256, one-step generation raises FID from 4.19 (VAR) to 9.96. |
@@ -430,54 +447,56 @@ A learned sampler can reduce the number of updates within an AR stage. Some appr
 
 ## Publication Index
 
-Each method links to its primary section. Conference papers are listed by conference year. Some title links lead to author preprints for open access. The [interactive paper explorer](https://statusrank.github.io/awesome-ar-image-generation-acceleration/#papers) supports filtering by generation paradigm and training requirements.
+Select a method to jump to its primary section, then expand the paper table to find its title. The [interactive index](https://statusrank.github.io/awesome-ar-image-generation-acceleration/#papers) also supports searches by author and reference number.
+
+Conference entries use the conference year. Some titles link to an openly accessible author preprint.
 
 <details>
-<summary>Papers by Venue and Year</summary>
+<summary>Browse <strong>152 papers</strong> by venue and year</summary>
 
-| Venue | Year | Methods |
-|---|---:|---|
-| AAAI | 2026 | [AMS-KV](#41-feature-reuse-and-kv-cache-management) · [COOL-SD](#31-parallel-and-speculative-decoding) · [HACK](#41-feature-reuse-and-kv-cache-management) · [MoSs](#32-generation-scheduling) |
-| AAAI | 2025 | [Num. Pruning](#51-efficient-ar-predictors) |
-| ACM ICMR | 2026 | [StepVAR](#42-selective-attention-and-network-computation) |
-| ACM MM | 2026 | [EAR (expansion)](#52-efficient-generation-structures-and-conditioning) · [SJD-PV](#31-parallel-and-speculative-decoding) |
-| arXiv preprint | 2026 | [FlashAR](#52-efficient-generation-structures-and-conditioning) · [FlexJacobi](#31-parallel-and-speculative-decoding) · [G-STAR](#53-efficient-visual-representations-and-reconstruction) · [HACK++](#41-feature-reuse-and-kv-cache-management) · [HGA-Quant](#44-numerical-precision-and-quantization) · [HeadKV](#41-feature-reuse-and-kv-cache-management) · [LASADGen](#51-efficient-ar-predictors) · [LINA](#51-efficient-ar-predictors) · [PathSpec / PathRelax](#31-parallel-and-speculative-decoding) · [SJD-VP](#31-parallel-and-speculative-decoding) · [Spatial SSD](#31-parallel-and-speculative-decoding) |
-| arXiv preprint | 2025 | [ADSA](#41-feature-reuse-and-kv-cache-management) · [ADT-Tree](#31-parallel-and-speculative-decoding) · [ARINAR](#54-learned-sampling-acceleration) · [ActVAR](#51-efficient-ar-predictors) · [AiM](#51-efficient-ar-predictors) · [D2C](#53-efficient-visual-representations-and-reconstruction) · [DetailFlow](#52-efficient-generation-structures-and-conditioning) · [DiSA](#43-guidance-and-conditional-sampling-reduction) · [FAR](#54-learned-sampling-acceleration) · [FPQVAR](#44-numerical-precision-and-quantization) · [SSD (heads)](#41-feature-reuse-and-kv-cache-management) · [SkipVAR](#32-generation-scheduling) · [Switti](#52-efficient-generation-structures-and-conditioning) · [Token-Shuffle](#52-efficient-generation-structures-and-conditioning) |
-| arXiv preprint | 2024 | [E-CAR](#52-efficient-generation-structures-and-conditioning) · [Set AR](#52-efficient-generation-structures-and-conditioning) |
-| arXiv preprint | 2019 | [Axial attention](#51-efficient-ar-predictors) |
-| CVPR | 2026 | [CaTok](#53-efficient-visual-representations-and-reconstruction) · [FARMER](#53-efficient-visual-representations-and-reconstruction) · [FastHybrid](#43-guidance-and-conditional-sampling-reduction) · [LacTokGen](#53-efficient-visual-representations-and-reconstruction) · [LazyVAR](#42-selective-attention-and-network-computation) · [MARVAL](#54-learned-sampling-acceleration) · [Markov-VAR](#52-efficient-generation-structures-and-conditioning) · [MuLo-SD](#31-parallel-and-speculative-decoding) · [PJD](#32-generation-scheduling) · [RADAR](#42-selective-attention-and-network-computation) · [SJD-PAC](#31-parallel-and-speculative-decoding) · [SparVAR](#42-selective-attention-and-network-computation) · [UniCompress](#53-efficient-visual-representations-and-reconstruction) · [VARiant](#51-efficient-ar-predictors) · [VVS](#31-parallel-and-speculative-decoding) · [VibeToken](#53-efficient-visual-representations-and-reconstruction) |
-| CVPR | 2025 | [CoDe](#51-efficient-ar-predictors) · [HMAR](#52-efficient-generation-structures-and-conditioning) · [Infinity](#53-efficient-visual-representations-and-reconstruction) · [MergeVQ](#53-efficient-visual-representations-and-reconstruction) · [PAR](#52-efficient-generation-structures-and-conditioning) · [RandAR](#52-efficient-generation-structures-and-conditioning) · [SoftVQ-VAE](#53-efficient-visual-representations-and-reconstruction) |
-| CVPR | 2023 | [DQ-VAE](#53-efficient-visual-representations-and-reconstruction) · [MQ-VAE](#53-efficient-visual-representations-and-reconstruction) |
-| CVPR | 2022 | [RQ-T](#53-efficient-visual-representations-and-reconstruction) |
-| ECCV | 2026 | [ARVAR](#42-selective-attention-and-network-computation) · [CSpD](#31-parallel-and-speculative-decoding) · [Drift-AR](#54-learned-sampling-acceleration) · [EVAR](#51-efficient-ar-predictors) · [LISA](#31-parallel-and-speculative-decoding) · [LineAR](#41-feature-reuse-and-kv-cache-management) · [MARché](#41-feature-reuse-and-kv-cache-management) · [OmniMamba](#51-efficient-ar-predictors) |
-| Findings of CVPR | 2026 | [DepthVAR](#42-selective-attention-and-network-computation) · [M-VAR](#51-efficient-ar-predictors) |
-| ICCV | 2025 | [Continuous TiTok](#53-efficient-visual-representations-and-reconstruction) · [DC-AR](#53-efficient-visual-representations-and-reconstruction) · [FastVAR](#42-selective-attention-and-network-computation) · [GSD](#31-parallel-and-speculative-decoding) · [LazyMAR](#41-feature-reuse-and-kv-cache-management) · [NAR](#52-efficient-generation-structures-and-conditioning) · [Semanticist](#53-efficient-visual-representations-and-reconstruction) · [SparseVAR](#42-selective-attention-and-network-computation) · [Spectral Image Tokenizer](#53-efficient-visual-representations-and-reconstruction) · [SpectralAR](#53-efficient-visual-representations-and-reconstruction) · [TokenBridge](#54-learned-sampling-acceleration) · [xAR](#52-efficient-generation-structures-and-conditioning) |
-| ICCV | 2023 | [Efficient-VQGAN](#51-efficient-ar-predictors) |
-| ICCV | 2021 | [PixelPyramids](#52-efficient-generation-structures-and-conditioning) |
-| ICIC | 2026 | [DynamicVAR](#53-efficient-visual-representations-and-reconstruction) |
-| ICLR | 2026 | [ARPG](#52-efficient-generation-structures-and-conditioning) · [AliTok](#53-efficient-visual-representations-and-reconstruction) · [CIAR](#31-parallel-and-speculative-decoding) · [GtR](#32-generation-scheduling) · [LPD](#52-efficient-generation-structures-and-conditioning) · [MADFormer](#52-efficient-generation-structures-and-conditioning) · [MVAR](#52-efficient-generation-structures-and-conditioning) · [PTQ4ARVG](#44-numerical-precision-and-quantization) · [Shift-and-Sum](#44-numerical-precision-and-quantization) · [ToProVAR](#42-selective-attention-and-network-computation) |
-| ICLR | 2025 | [DD1](#54-learned-sampling-acceleration) · [HART](#53-efficient-visual-representations-and-reconstruction) · [ImageFolder](#53-efficient-visual-representations-and-reconstruction) · [LANTERN](#31-parallel-and-speculative-decoding) · [SJD](#31-parallel-and-speculative-decoding) |
-| ICLR | 2021 | [Anytime sampling](#53-efficient-visual-representations-and-reconstruction) |
-| ICLR DeLTa Workshop | 2026 | [Dynamic MoE-VAR](#51-efficient-ar-predictors) |
-| ICLR SCOPE Workshop | 2025 | [LANTERN++](#31-parallel-and-speculative-decoding) |
-| ICLR Workshop | 2017 | [Fast PixelCNN++](#41-feature-reuse-and-kv-cache-management) |
-| ICML | 2026 | [BAR](#53-efficient-visual-representations-and-reconstruction) · [CSD](#31-parallel-and-speculative-decoding) · [EOSTok](#53-efficient-visual-representations-and-reconstruction) · [FasterVAR](#42-selective-attention-and-network-computation) · [NOVA](#42-selective-attention-and-network-computation) · [Prism-MoE](#51-efficient-ar-predictors) · [SAR](#52-efficient-generation-structures-and-conditioning) · [SCD](#31-parallel-and-speculative-decoding) · [SJD-SV](#31-parallel-and-speculative-decoding) · [SparseAR](#42-selective-attention-and-network-computation) · [UniAR](#53-efficient-visual-representations-and-reconstruction) · [VIAR](#51-efficient-ar-predictors) |
-| ICML | 2025 | [EAR (energy score)](#54-learned-sampling-acceleration) · [FlexTok](#53-efficient-visual-representations-and-reconstruction) · [Hi-MAR](#52-efficient-generation-structures-and-conditioning) · [ZipAR](#32-generation-scheduling) · [eMIGM](#43-guidance-and-conditional-sampling-reduction) |
-| ICML | 2021 | [Jacobi](#31-parallel-and-speculative-decoding) |
-| ICML | 2020 | [Predictive Sampling](#31-parallel-and-speculative-decoding) |
-| ICML | 2017 | [Parallel multiscale](#52-efficient-generation-structures-and-conditioning) |
-| ICPR | 2026 | [VAR-Compressor](#44-numerical-precision-and-quantization) |
-| IEEE TCAD | 2026 | [TMXVAR](#44-numerical-precision-and-quantization) |
-| IEEE TCSVT | 2026 | [HyGenQ](#44-numerical-precision-and-quantization) |
-| IEEE TPAMI | 2026 | [SJD++](#31-parallel-and-speculative-decoding) |
-| IISWC | 2026 | [Diagonal sparsity](#42-selective-attention-and-network-computation) |
-| NeurIPS | 2026 | [BitDance](#53-efficient-visual-representations-and-reconstruction) · [HeatKV](#41-feature-reuse-and-kv-cache-management) · [VAR-Q](#44-numerical-precision-and-quantization) |
-| NeurIPS | 2025 | [CRT](#53-efficient-visual-representations-and-reconstruction) · [DD2](#54-learned-sampling-acceleration) · [Entropy-based decoding](#31-parallel-and-speculative-decoding) · [FlexVAR](#52-efficient-generation-structures-and-conditioning) · [FreqExit](#51-efficient-ar-predictors) · [Hawk](#31-parallel-and-speculative-decoding) · [NFIG](#53-efficient-visual-representations-and-reconstruction) · [ReCAP](#41-feature-reuse-and-kv-cache-management) · [SJD²](#31-parallel-and-speculative-decoding) · [ScaleKV](#41-feature-reuse-and-kv-cache-management) · [VFMTok](#53-efficient-visual-representations-and-reconstruction) |
-| NeurIPS | 2024 | [TiTok](#53-efficient-visual-representations-and-reconstruction) |
-| NeurIPS | 2022 | [HQ-Transformer](#52-efficient-generation-structures-and-conditioning) |
-| NeurIPS | 2018 | [Blockwise decoding](#31-parallel-and-speculative-decoding) |
-| NeurIPS Workshop on Machine Learning and Compression | 2024 | [LiteVAR](#42-selective-attention-and-network-computation) |
-| TMLR | 2026 | [ACDiT](#52-efficient-generation-structures-and-conditioning) · [Frequency AR](#53-efficient-visual-representations-and-reconstruction) · [Progressive checkerboards](#52-efficient-generation-structures-and-conditioning) |
+| Venue and year | Methods |
+|---|---|
+| AAAI<br>**2026** | [AMS-KV](#41-feature-reuse-and-kv-cache-management) · [COOL-SD](#31-parallel-and-speculative-decoding) · [HACK](#41-feature-reuse-and-kv-cache-management) · [MoSs](#32-generation-scheduling) |
+| AAAI<br>**2025** | [Num. Pruning](#51-efficient-ar-predictors) |
+| ACM ICMR<br>**2026** | [StepVAR](#42-selective-attention-and-network-computation) |
+| ACM MM<br>**2026** | [EAR (expansion)](#52-efficient-generation-structures-and-conditioning) · [SJD-PV](#31-parallel-and-speculative-decoding) |
+| arXiv preprint<br>**2026** | [FlashAR](#52-efficient-generation-structures-and-conditioning) · [FlexJacobi](#31-parallel-and-speculative-decoding) · [G-STAR](#53-efficient-visual-representations-and-reconstruction) · [HACK++](#41-feature-reuse-and-kv-cache-management) · [HGA-Quant](#44-numerical-precision-and-quantization) · [HeadKV](#41-feature-reuse-and-kv-cache-management) · [LASADGen](#51-efficient-ar-predictors) · [LINA](#51-efficient-ar-predictors) · [PathSpec / PathRelax](#31-parallel-and-speculative-decoding) · [SJD-VP](#31-parallel-and-speculative-decoding) · [Spatial SSD](#31-parallel-and-speculative-decoding) |
+| arXiv preprint<br>**2025** | [ADSA](#41-feature-reuse-and-kv-cache-management) · [ADT-Tree](#31-parallel-and-speculative-decoding) · [ARINAR](#54-learned-sampling-acceleration) · [ActVAR](#51-efficient-ar-predictors) · [AiM](#51-efficient-ar-predictors) · [D2C](#53-efficient-visual-representations-and-reconstruction) · [DetailFlow](#52-efficient-generation-structures-and-conditioning) · [DiSA](#43-guidance-and-conditional-sampling-reduction) · [FAR](#54-learned-sampling-acceleration) · [FPQVAR](#44-numerical-precision-and-quantization) · [SSD (heads)](#41-feature-reuse-and-kv-cache-management) · [SkipVAR](#32-generation-scheduling) · [Switti](#52-efficient-generation-structures-and-conditioning) · [Token-Shuffle](#52-efficient-generation-structures-and-conditioning) |
+| arXiv preprint<br>**2024** | [E-CAR](#52-efficient-generation-structures-and-conditioning) · [Set AR](#52-efficient-generation-structures-and-conditioning) |
+| arXiv preprint<br>**2019** | [Axial attention](#51-efficient-ar-predictors) |
+| CVPR<br>**2026** | [CaTok](#53-efficient-visual-representations-and-reconstruction) · [FARMER](#53-efficient-visual-representations-and-reconstruction) · [FastHybrid](#43-guidance-and-conditional-sampling-reduction) · [LacTokGen](#53-efficient-visual-representations-and-reconstruction) · [LazyVAR](#42-selective-attention-and-network-computation) · [MARVAL](#54-learned-sampling-acceleration) · [Markov-VAR](#52-efficient-generation-structures-and-conditioning) · [MuLo-SD](#31-parallel-and-speculative-decoding) · [PJD](#32-generation-scheduling) · [RADAR](#42-selective-attention-and-network-computation) · [SJD-PAC](#31-parallel-and-speculative-decoding) · [SparVAR](#42-selective-attention-and-network-computation) · [UniCompress](#53-efficient-visual-representations-and-reconstruction) · [VARiant](#51-efficient-ar-predictors) · [VVS](#31-parallel-and-speculative-decoding) · [VibeToken](#53-efficient-visual-representations-and-reconstruction) |
+| CVPR<br>**2025** | [CoDe](#51-efficient-ar-predictors) · [HMAR](#52-efficient-generation-structures-and-conditioning) · [Infinity](#53-efficient-visual-representations-and-reconstruction) · [MergeVQ](#53-efficient-visual-representations-and-reconstruction) · [PAR](#52-efficient-generation-structures-and-conditioning) · [RandAR](#52-efficient-generation-structures-and-conditioning) · [SoftVQ-VAE](#53-efficient-visual-representations-and-reconstruction) |
+| CVPR<br>**2023** | [DQ-VAE](#53-efficient-visual-representations-and-reconstruction) · [MQ-VAE](#53-efficient-visual-representations-and-reconstruction) |
+| CVPR<br>**2022** | [RQ-T](#53-efficient-visual-representations-and-reconstruction) |
+| ECCV<br>**2026** | [ARVAR](#42-selective-attention-and-network-computation) · [CSpD](#31-parallel-and-speculative-decoding) · [Drift-AR](#54-learned-sampling-acceleration) · [EVAR](#51-efficient-ar-predictors) · [LISA](#31-parallel-and-speculative-decoding) · [LineAR](#41-feature-reuse-and-kv-cache-management) · [MARché](#41-feature-reuse-and-kv-cache-management) · [OmniMamba](#51-efficient-ar-predictors) |
+| Findings of CVPR<br>**2026** | [DepthVAR](#42-selective-attention-and-network-computation) · [M-VAR](#51-efficient-ar-predictors) |
+| ICCV<br>**2025** | [Continuous TiTok](#53-efficient-visual-representations-and-reconstruction) · [DC-AR](#53-efficient-visual-representations-and-reconstruction) · [FastVAR](#42-selective-attention-and-network-computation) · [GSD](#31-parallel-and-speculative-decoding) · [LazyMAR](#41-feature-reuse-and-kv-cache-management) · [NAR](#52-efficient-generation-structures-and-conditioning) · [Semanticist](#53-efficient-visual-representations-and-reconstruction) · [SparseVAR](#42-selective-attention-and-network-computation) · [Spectral Image Tokenizer](#53-efficient-visual-representations-and-reconstruction) · [SpectralAR](#53-efficient-visual-representations-and-reconstruction) · [TokenBridge](#54-learned-sampling-acceleration) · [xAR](#52-efficient-generation-structures-and-conditioning) |
+| ICCV<br>**2023** | [Efficient-VQGAN](#51-efficient-ar-predictors) |
+| ICCV<br>**2021** | [PixelPyramids](#52-efficient-generation-structures-and-conditioning) |
+| ICIC<br>**2026** | [DynamicVAR](#53-efficient-visual-representations-and-reconstruction) |
+| ICLR<br>**2026** | [ARPG](#52-efficient-generation-structures-and-conditioning) · [AliTok](#53-efficient-visual-representations-and-reconstruction) · [CIAR](#31-parallel-and-speculative-decoding) · [GtR](#32-generation-scheduling) · [LPD](#52-efficient-generation-structures-and-conditioning) · [MADFormer](#52-efficient-generation-structures-and-conditioning) · [MVAR](#52-efficient-generation-structures-and-conditioning) · [PTQ4ARVG](#44-numerical-precision-and-quantization) · [Shift-and-Sum](#44-numerical-precision-and-quantization) · [ToProVAR](#42-selective-attention-and-network-computation) |
+| ICLR<br>**2025** | [DD1](#54-learned-sampling-acceleration) · [HART](#53-efficient-visual-representations-and-reconstruction) · [ImageFolder](#53-efficient-visual-representations-and-reconstruction) · [LANTERN](#31-parallel-and-speculative-decoding) · [SJD](#31-parallel-and-speculative-decoding) |
+| ICLR<br>**2021** | [Anytime sampling](#53-efficient-visual-representations-and-reconstruction) |
+| ICLR DeLTa Workshop<br>**2026** | [Dynamic MoE-VAR](#51-efficient-ar-predictors) |
+| ICLR SCOPE Workshop<br>**2025** | [LANTERN++](#31-parallel-and-speculative-decoding) |
+| ICLR Workshop<br>**2017** | [Fast PixelCNN++](#41-feature-reuse-and-kv-cache-management) |
+| ICML<br>**2026** | [BAR](#53-efficient-visual-representations-and-reconstruction) · [CSD](#31-parallel-and-speculative-decoding) · [EOSTok](#53-efficient-visual-representations-and-reconstruction) · [FasterVAR](#42-selective-attention-and-network-computation) · [NOVA](#42-selective-attention-and-network-computation) · [Prism-MoE](#51-efficient-ar-predictors) · [SAR](#52-efficient-generation-structures-and-conditioning) · [SCD](#31-parallel-and-speculative-decoding) · [SJD-SV](#31-parallel-and-speculative-decoding) · [SparseAR](#42-selective-attention-and-network-computation) · [UniAR](#53-efficient-visual-representations-and-reconstruction) · [VIAR](#51-efficient-ar-predictors) |
+| ICML<br>**2025** | [EAR (energy score)](#54-learned-sampling-acceleration) · [FlexTok](#53-efficient-visual-representations-and-reconstruction) · [Hi-MAR](#52-efficient-generation-structures-and-conditioning) · [ZipAR](#32-generation-scheduling) · [eMIGM](#43-guidance-and-conditional-sampling-reduction) |
+| ICML<br>**2021** | [Jacobi](#31-parallel-and-speculative-decoding) |
+| ICML<br>**2020** | [Predictive Sampling](#31-parallel-and-speculative-decoding) |
+| ICML<br>**2017** | [Parallel multiscale](#52-efficient-generation-structures-and-conditioning) |
+| ICPR<br>**2026** | [VAR-Compressor](#44-numerical-precision-and-quantization) |
+| IEEE TCAD<br>**2026** | [TMXVAR](#44-numerical-precision-and-quantization) |
+| IEEE TCSVT<br>**2026** | [HyGenQ](#44-numerical-precision-and-quantization) |
+| IEEE TPAMI<br>**2026** | [SJD++](#31-parallel-and-speculative-decoding) |
+| IISWC<br>**2026** | [Diagonal sparsity](#42-selective-attention-and-network-computation) |
+| NeurIPS<br>**2026** | [BitDance](#53-efficient-visual-representations-and-reconstruction) · [HeatKV](#41-feature-reuse-and-kv-cache-management) · [VAR-Q](#44-numerical-precision-and-quantization) |
+| NeurIPS<br>**2025** | [CRT](#53-efficient-visual-representations-and-reconstruction) · [DD2](#54-learned-sampling-acceleration) · [Entropy-based decoding](#31-parallel-and-speculative-decoding) · [FlexVAR](#52-efficient-generation-structures-and-conditioning) · [FreqExit](#51-efficient-ar-predictors) · [Hawk](#31-parallel-and-speculative-decoding) · [NFIG](#53-efficient-visual-representations-and-reconstruction) · [ReCAP](#41-feature-reuse-and-kv-cache-management) · [SJD²](#31-parallel-and-speculative-decoding) · [ScaleKV](#41-feature-reuse-and-kv-cache-management) · [VFMTok](#53-efficient-visual-representations-and-reconstruction) |
+| NeurIPS<br>**2024** | [TiTok](#53-efficient-visual-representations-and-reconstruction) |
+| NeurIPS<br>**2022** | [HQ-Transformer](#52-efficient-generation-structures-and-conditioning) |
+| NeurIPS<br>**2018** | [Blockwise decoding](#31-parallel-and-speculative-decoding) |
+| NeurIPS Workshop on Machine Learning and Compression<br>**2024** | [LiteVAR](#42-selective-attention-and-network-computation) |
+| TMLR<br>**2026** | [ACDiT](#52-efficient-generation-structures-and-conditioning) · [Frequency AR](#53-efficient-visual-representations-and-reconstruction) · [Progressive checkerboards](#52-efficient-generation-structures-and-conditioning) |
 
 </details>
 
