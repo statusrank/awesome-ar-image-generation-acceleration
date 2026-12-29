@@ -1024,6 +1024,24 @@ h3 {
   min-height: 36px;
 }
 
+.tax-diagram, .lightbox-canvas { position: relative; }
+.figure-status {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: fit-content;
+  max-width: calc(100% - 20px);
+  height: fit-content;
+  padding: 5px 10px;
+  border-radius: 6px;
+  color: var(--muted);
+  background: var(--surface);
+  text-align: center;
+  font-size: 14px;
+  pointer-events: none;
+}
+.figure-status:empty { padding: 0; }
+
 .tax-svg-viewport {
   width: 100%;
   border-radius: 8px;
@@ -2808,6 +2826,7 @@ dialog.modal-dialog::backdrop {
       </div>
       <div id="lightboxCanvas" class="lightbox-canvas" tabindex="0" role="region" aria-label="Figure. Use arrow keys to pan when enlarged.">
         <img id="lightboxImg" alt="Original manuscript figure" />
+        <div class="figure-status" role="status"></div>
       </div>
     </div>
   </dialog>
@@ -4005,12 +4024,33 @@ dialog.modal-dialog::backdrop {
   /* ============================================================
      3. FIGURE LIGHTBOX (LAZY-LOADS UNTOUCHED FIG. 1-7 ON DEMAND)
      ============================================================ */
+  // Reuse the image request and skip progress text for cached figures.
+  function bindFigureStatus(image, status, errorText) {
+    var timer;
+    function finish(ev) {
+      clearTimeout(timer);
+      image.style.visibility = ev.type === "load" ? "" : "hidden";
+      status.textContent = ev.type === "load" ? "" : errorText;
+    }
+    image.addEventListener("load", finish);
+    image.addEventListener("error", finish);
+    return function (number) {
+      clearTimeout(timer);
+      status.textContent = "";
+      timer = setTimeout(function () {
+        if (status.isConnected) status.textContent = "Loading Figure " + number + "…";
+      }, 300);
+    };
+  }
+
   function initFigureLightbox() {
     var dlg = document.getElementById("figureLightbox");
     if (!dlg) return;
     var titleEl = document.getElementById("lightboxTitle");
     var imgEl = document.getElementById("lightboxImg");
     var canvasEl = document.getElementById("lightboxCanvas");
+    var showLoading = bindFigureStatus(imgEl, canvasEl.querySelector(".figure-status"),
+      "Figure unavailable. Close and reopen to retry.");
     var zoomPctEl = document.getElementById("lightboxZoomPct");
     var btnIn = document.getElementById("btnZoomIn");
     var btnOut = document.getElementById("btnZoomOut");
@@ -4053,7 +4093,10 @@ dialog.modal-dialog::backdrop {
       mode = "fit";
       scale = 1;
       imgEl.alt = meta.title;
-      if (imgEl.getAttribute("src") !== meta.src) {
+      if (imgEl.getAttribute("src") !== meta.src || (imgEl.complete && !imgEl.naturalWidth)) {
+        imgEl.style.width = "";
+        imgEl.style.maxWidth = "";
+        showLoading(figNum);
         imgEl.setAttribute("src", meta.src);
       }
       zoomPctEl.textContent = "…";
@@ -4804,13 +4847,16 @@ dialog.modal-dialog::backdrop {
                 : '<span style="font-size:13.5px;color:var(--muted)">Select a category to enlarge it</span>') +
               '<button type="button" class="btn btn-sm" data-zoom-fig="' + cfg.fig + '">Enlarge original Fig. ' + cfg.fig + ' ↗</button>' +
             '</div>' +
-            '<div class="tax-svg-viewport' + (!activeSubObj ? " is-full-overview" : "") + '">' +
-              '<svg id="taxFigureSvg" viewBox="' + initVb + '" role="group" aria-label="Interactive diagram for Figure ' + cfg.fig + '">' +
-                '<title>Figure ' + cfg.fig + ' · ' + esc(curDirObj.fullTitle) + '</title>' +
-                '<desc>' + esc(curDirObj.lead || curDirObj.summary) + '</desc>' +
-                '<image href="' + cfg.webSrc + '" x="0" y="0" width="' + cfg.w + '" height="' + cfg.h + '" preserveAspectRatio="xMidYMid meet" />' +
-                hotspotsSvg +
-              '</svg>' +
+            '<div class="tax-diagram">' +
+              '<div class="tax-svg-viewport' + (!activeSubObj ? " is-full-overview" : "") + '">' +
+                '<svg id="taxFigureSvg" viewBox="' + initVb + '" role="group" aria-label="Interactive diagram for Figure ' + cfg.fig + '">' +
+                  '<title>Figure ' + cfg.fig + ' · ' + esc(curDirObj.fullTitle) + '</title>' +
+                  '<desc>' + esc(curDirObj.lead || curDirObj.summary) + '</desc>' +
+                  '<image href="' + cfg.webSrc + '" x="0" y="0" width="' + cfg.w + '" height="' + cfg.h + '" preserveAspectRatio="xMidYMid meet" />' +
+                  hotspotsSvg +
+                '</svg>' +
+              '</div>' +
+              '<div class="figure-status" role="status"></div>' +
             '</div>' +
             '<div class="tax-scroll-hint' + (!activeSubObj ? " is-full-overview" : "") + '">Scroll horizontally or tap a category to focus →</div>' +
             '<div class="tax-fig-footer">' +
@@ -4821,6 +4867,10 @@ dialog.modal-dialog::backdrop {
           '</div>' +
           '<div class="sub-cards-stack">' + cardsHtml + '</div>' +
         '</div>';
+
+      var showPreviewStatus = bindFigureStatus(stageEl.querySelector("#taxFigureSvg image"),
+        stageEl.querySelector(".figure-status"), "Preview unavailable. Try the original figure above.");
+      showPreviewStatus(cfg.fig);
 
       if (restore) {
         var nextFocus = document.querySelector(restore);
