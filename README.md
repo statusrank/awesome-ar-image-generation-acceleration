@@ -10,7 +10,7 @@
 
 <p align="center"><strong>152&nbsp;papers</strong> · 10&nbsp;categories · Dec&nbsp;18,&nbsp;2026</p>
 
-<p align="center"><a href="#taxonomy-of-acceleration-methods">Taxonomy</a>&nbsp;· <a href="#methods-combining-multiple-mechanisms">Interactions</a>&nbsp;· <a href="#publication-index">Index</a>&nbsp;· <a href="#selection-criteria">Criteria</a></p>
+<p align="center"><a href="#taxonomy-of-acceleration-methods">Taxonomy</a>&nbsp;· <a href="#methods-combining-multiple-mechanisms">Interactions</a>&nbsp;· <a href="#publication-index">Index</a>&nbsp;·&nbsp;<a href="#selection-criteria">Criteria</a></p>
 
 **Which computations can an autoregressive (AR) image generator skip, reuse, or parallelize?**
 
@@ -57,7 +57,7 @@ For example, predicting a group of masked tokens in parallel can reduce the numb
 
 The three research directions and ten categories follow Sections 3–5 of the survey. We count each paper once under the inference bottleneck it primarily targets. The last column counts references to papers whose primary entry appears elsewhere.
 
-Select a section title to read the tables below or a paper count to open the filtered list on the project website.
+Select a section title to read the tables below or a paper count to open the filtered list on the project website. On a phone, swipe across an expanded table to see all columns.
 
 | Survey section | Papers | Cross-references |
 |---|---:|---:|
