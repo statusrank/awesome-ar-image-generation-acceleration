@@ -1,6 +1,6 @@
 <h1 align="center"><a href="https://statusrank.github.io/awesome-ar-image-generation-acceleration/"><img src="assets/brand/survey.svg" width="100%" alt="A Survey of Efficient Autoregressive Image Generation: Foundations, Methods, and Future Directions"></a></h1>
 
-<p align="center">Shilong&nbsp;Bao&nbsp;· Qianqian&nbsp;Xu&nbsp;· Zhiyong&nbsp;Yang&nbsp;· Xiaochun&nbsp;Cao&nbsp;· Nicu&nbsp;Sebe&nbsp;· Qingming&nbsp;Huang</p>
+<p align="center">Shilong&nbsp;Bao,&nbsp;Qianqian&nbsp;Xu, Zhiyong&nbsp;Yang,&nbsp;Xiaochun&nbsp;Cao, Nicu&nbsp;Sebe,&nbsp;Qingming&nbsp;Huang</p>
 
 <p align="center">
   <a href="https://statusrank.github.io/awesome-ar-image-generation-acceleration/"><img src="assets/badges/website.svg" height="30" alt="Survey website"></a>
@@ -8,9 +8,9 @@
   <a href="https://statusrank.github.io/awesome-ar-image-generation-acceleration/#papers"><img src="assets/badges/explorer.svg" height="30" alt="Search and compare papers"></a>
 </p>
 
-<p align="center"><strong>152&nbsp;papers</strong> · 10&nbsp;categories · Dec&nbsp;18,&nbsp;2026</p>
+<p align="center"><strong>152&nbsp;papers</strong> in 10&nbsp;categories (Dec&nbsp;18,&nbsp;2026)</p>
 
-<p align="center"><a href="#taxonomy-of-acceleration-methods">Taxonomy</a>&nbsp;· <a href="#methods-combining-multiple-mechanisms">Interactions</a>&nbsp;· <a href="#publication-index">Index</a>&nbsp;·&nbsp;<a href="#selection-criteria">Criteria</a></p>
+<p align="center"><a href="#taxonomy-of-acceleration-methods">Taxonomy</a>&nbsp;·&nbsp;<a href="#methods-combining-multiple-mechanisms">Interactions</a>&emsp;<a href="#publication-index">Index</a>&nbsp;·&nbsp;<a href="#selection-criteria">Criteria</a></p>
 
 **Which computations can an autoregressive (AR) image generator skip, reuse, or parallelize?**
 
@@ -27,7 +27,7 @@ The survey covers [sampling and decoding](#accelerating-sampling-and-decoding) (
 - **Latency savings depend on which optimizations are already in use.**<br>
   In a separate LazyMAR ablation, condition caching saved **0.76 s** on its own and **0.48 s** with token caching already enabled. Adding the two standalone savings would overestimate the joint benefit by 0.28 s. [LazyMAR Table 2 · Cache ablation&nbsp;↗](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?finding=d#lazymarAblationDetails)
 
-[Interpreting the results](#interpreting-the-results) · [Experimental settings&nbsp;↗](https://statusrank.github.io/awesome-ar-image-generation-acceleration/#insights)
+[How to compare results](#interpreting-the-results) · [Figure 7 and experimental settings&nbsp;↗](https://statusrank.github.io/awesome-ar-image-generation-acceleration/#insights)
 
 ## Scope and Related Surveys
 
@@ -109,7 +109,11 @@ When two techniques eliminate some of the same operations, adding their individu
 
 ## Interpreting the Results
 
-**Latency.** Fewer tokens or FLOPs can reduce computation without a proportional decrease in wall-clock time. Comparisons depend on hardware and batch size, as well as whether the timing includes image reconstruction. A smaller KV cache may allow larger batches without reducing latency for a single image.
+**Image quality.** In [LANTERN (Fig.&nbsp;7b)&nbsp;↗](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?finding=b#insights), raising the verification threshold from 0.1 to 0.4 left the CLIP score nearly unchanged, but recall fell from 0.5172 to 0.4497. The CLIP score alone would miss this loss of coverage.
+
+**Timing.** The measurements in Fig. 7b and [FastVAR (Fig.&nbsp;7c)&nbsp;↗](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?finding=c#insights) exclude VAE decoding. The [LazyMAR comparison (Fig.&nbsp;7d)&nbsp;↗](https://statusrank.github.io/awesome-ar-image-generation-acceleration/?finding=d#insights) includes it. The FlexTok comparison reports quality without measuring latency.
+
+**Computation and memory.** Fewer tokens or FLOPs need not yield a proportional reduction in latency. A smaller KV cache may allow larger batches without reducing latency for a single image. Compare timings on the same hardware at the same batch size.
 
 **Preparation.** “No retraining” refers to the base generator. Some methods still require calibration data or a separately trained draft model.
 
@@ -121,7 +125,7 @@ A generator can advance several predictions in one model evaluation. Parallel de
 
 [![Draft construction, verification and scheduling for token-wise, scale-wise and masked generation.](assets/figures/Fig4.png)](assets/figures/Fig4.png)
 
-[3.1 Parallel and Speculative Decoding](#31-parallel-and-speculative-decoding) · [3.2 Generation Scheduling](#32-generation-scheduling)
+[§3.1&nbsp;Parallel and speculative decoding](#31-parallel-and-speculative-decoding)&emsp;[§3.2&nbsp;Scheduling](#32-generation-scheduling)
 
 ### 3.1 Parallel and Speculative Decoding
 
@@ -193,7 +197,7 @@ Even with a fixed generation schedule, inference cost depends on how much comput
 
 [![Feature reuse, selective computation, sampling and quantization within one AR stage.](assets/figures/Fig5.png)](assets/figures/Fig5.png)
 
-[4.1 Feature Reuse and KV-Cache Management](#41-feature-reuse-and-kv-cache-management) · [4.2 Selective Attention and Network Computation](#42-selective-attention-and-network-computation) · [4.3 Guidance and Conditional-Sampling Reduction](#43-guidance-and-conditional-sampling-reduction) · [4.4 Numerical Precision and Quantization](#44-numerical-precision-and-quantization)
+[§4.1&nbsp;Feature reuse and KV caches](#41-feature-reuse-and-kv-cache-management)&emsp;[§4.2&nbsp;Selective computation](#42-selective-attention-and-network-computation)&emsp;[§4.3&nbsp;Guidance and sampling](#43-guidance-and-conditional-sampling-reduction)&emsp;[§4.4&nbsp;Quantization](#44-numerical-precision-and-quantization)
 
 ### 4.1 Feature Reuse and KV-Cache Management
 
@@ -303,7 +307,7 @@ Generator design determines the cost of each prediction (§5.1) and which predic
 
 [![Efficient predictors, generation structures, visual codes and learned samplers.](assets/figures/Fig6.png)](assets/figures/Fig6.png)
 
-[5.1 Efficient AR Predictors](#51-efficient-ar-predictors) · [5.2 Efficient Generation Structures and Conditioning](#52-efficient-generation-structures-and-conditioning) · [5.3 Efficient Visual Representations and Reconstruction](#53-efficient-visual-representations-and-reconstruction) · [5.4 Learned Sampling Acceleration](#54-learned-sampling-acceleration)
+[§5.1&nbsp;AR predictors](#51-efficient-ar-predictors)&emsp;[§5.2&nbsp;Generation structure](#52-efficient-generation-structures-and-conditioning)&emsp;[§5.3&nbsp;Representation and reconstruction](#53-efficient-visual-representations-and-reconstruction)&emsp;[§5.4&nbsp;Learned sampling](#54-learned-sampling-acceleration)
 
 ### 5.1 Efficient AR Predictors
 
